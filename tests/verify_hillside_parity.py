@@ -141,7 +141,24 @@ def inspect(browser, label, width, height, force_fallback):
             crossed = page.evaluate("window.__steelCityDebug()")
             assert "MOUNT WASHINGTON" in page.locator("#place").inner_text(), (
                 mode, crossed)
-            drive("KeyA", "window.__steelCityDebug().x < -29.8", 60000)
+            # Sprint + asynchronous browser polling can overshoot the narrow
+            # house footprint by several units on slow software renderers.
+            # Stop sprinting before the precision approach, then use feedback
+            # from actual keyboard movement to center on the existing house.
+            page.keyboard.up("ShiftLeft")
+            target = next(h for h in homes if h["x"] == -30)
+            center = target["x"]
+            for _ in range(10):
+                current = page.evaluate("window.__steelCityDebug()")["x"]
+                if abs(current - center) <= 1.4:
+                    break
+                if current > center:
+                    drive("KeyA", f"window.__steelCityDebug().x <= {center + .8}", 60000)
+                else:
+                    drive("KeyD", f"window.__steelCityDebug().x >= {center - .8}", 60000)
+            aligned = page.evaluate("window.__steelCityDebug()")
+            assert abs(aligned["x"] - center) <= 1.4, (
+                mode, "could not center real keyboard approach on house", aligned)
             # At x ~= -30, the house sits at z=-75.5. Its closest
             # collision face is about -73.25; continuing to press W
             # must NOT take the player through its foundation.
@@ -160,6 +177,8 @@ def inspect(browser, label, width, height, force_fallback):
                 mode, "walked through home", before_block, after_block)
             assert -32 < after_block["x"] < -28, (
                 mode, "wrong house route", after_block)
+            assert abs(after_block["x"] - aligned["x"]) < .05, (
+                mode, "forward input drifted sideways", aligned, after_block)
             # Mount Washington is solid terrain. Hill columns (drawn identically
             # by both renderers) span x=-82+i*6.5 +/-3.5, z=-89.5..-68.5 and
             # y=-1.5..heights[i]-1.5. The hero must stand ON that terrain and
@@ -236,6 +255,7 @@ def inspect(browser, label, width, height, force_fallback):
                 "window.__steelHillsideContract.canTraverseGround(0,-50)"
             ), "Central bridge incorrectly blocked"
 
+            page.keyboard.down("ShiftLeft")
             page.keyboard.down("KeyS")
             try:
                 page.wait_for_function(
