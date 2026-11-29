@@ -16,6 +16,10 @@ Preserve the approved Pittsburgh skyline, game world, seven-act structure, gamep
 
 Preserve product-specific approved original design references and local instructions; Figma mockups are scaffolding. Require exact-head desktop/mobile visual screenshots, interaction and keyboard, reduced-motion and performance checks before a PASS. Keep runtime adoption, source changes, merges, deployment, publication, and spending as independent evidence and approval gates. No changes to auth, payment, data, agent authority, privacy or working game controls without separate scope. Draft reference: `jussray/founder-control-room/skills/cinematic-composition/SKILL.md` on `feat/cinematic-composition-contract-20261104`.
 
+## FutureYou/Me — adversarial handoff
+
+Follow `docs/futureyou-me-workflow.md` for each change. Carry forward exact-head receipts and unresolved gates; isolate regression repairs from active feature jobs. Treat adversarial checks as testing this project's own code, never attacking external systems. Follow existing release and access boundaries.
+
 ## Continuous build awareness
 
 Before each feature pass and before claiming completion, inspect the latest Actions runs for both current main and the active build branch, matching the exact commit SHA. Read failed job steps/logs, distinguish cancellations from failures, reproduce or isolate the root cause and apply the smallest reversible fix before expanding scope. Do not weaken collision, gameplay, safety, or screenshot assertions to turn CI green. Report queued/running/missing proof as pending; never equate focused source checks with browser proof. Keep approved reference backgrounds unchanged during playable-world upgrades. A visual asset upgrade must change the actual game mesh/material/animation path, with runtime screenshots reviewed separately.
