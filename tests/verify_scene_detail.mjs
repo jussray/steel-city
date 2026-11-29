@@ -43,3 +43,16 @@ assert.equal(shadow(2,0,4,0,false)[3],0);
 assert.ok(html.includes('uniform vec4 uContactShadow;')&&html.includes('gl.uniform4fv(loc.contactShadow,sceneContactShadow('));
 assert.ok(html.includes('lit*=1.0-contact*0.42;'),'contact occlusion must affect actual world shading');
 console.log('Contact shadow state and renderer binding verified');
+
+const ps=html.indexOf('function steelHeroPose('),pe=html.indexOf('function renderHero(',ps);
+assert.ok(ps>=0&&pe>ps,'shared hero pose must exist');
+const pose=new Function(html.slice(ps,pe)+';return steelHeroPose;')();
+const p=pose(Math.PI/2,1,false,0),left=p.limb(-1),right=p.limb(1);
+assert.equal(left.leg,-right.leg);assert.equal(left.arm,-left.leg);
+assert.ok(left.stepY>=0&&right.stepY>0);
+assert.equal(pose(3,1,true,0).wave,0);
+assert.equal(pose(3,0,false,0).limb(1).armZ,0);
+assert.equal(pose(3,0,false,0).bob,.04);
+assert.ok(html.includes('p.y+pose.bob+ly')&&html.includes('base=p.y+pose.bob'));
+assert.ok(html.includes('vE=max(aE,0.0)')&&html.includes('if(aE<-.5)')&&html.includes('gl.uniform1f(loc.windTime,state.t)'));
+console.log('Shared armor gait and explicitly tagged foliage wind binding verified');
