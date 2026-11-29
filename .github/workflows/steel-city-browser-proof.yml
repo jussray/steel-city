@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - main
+      - fix/main-hillside-proof-20261128
       - feat/market-square-detail-20261128
       - build/restore-steel-city-saga
       - fix/steel-city-hillside-parity-20261115
