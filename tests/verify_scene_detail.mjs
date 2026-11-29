@@ -32,3 +32,14 @@ for(let i=0;i<facade.v.length;i+=10){
  assert.ok(facade.v[i+1]>3&&facade.v[i+1]<24,'trim avoids doors and rooftops');
 }
 console.log('Facade and street mesh bounds verified');
+
+const shadowStart=html.indexOf('function sceneContactShadow('),shadowEnd=html.indexOf('function yGround(',shadowStart);
+assert.ok(shadowStart>=0&&shadowEnd>shadowStart,'contact shadow data must exist');
+const shadow=new Function(html.slice(shadowStart,shadowEnd)+';return sceneContactShadow;')();
+assert.equal(shadow(2,0,4,0,true).join(','),'2,0,4,1');
+assert.equal(shadow(2,7,4,6,true)[3],1-1/3);
+assert.equal(shadow(2,9,4,6,true)[3],0);
+assert.equal(shadow(2,0,4,0,false)[3],0);
+assert.ok(html.includes('uniform vec4 uContactShadow;')&&html.includes('gl.uniform4fv(loc.contactShadow,sceneContactShadow('));
+assert.ok(html.includes('lit*=1.0-contact*0.42;'),'contact occlusion must affect actual world shading');
+console.log('Contact shadow state and renderer binding verified');
