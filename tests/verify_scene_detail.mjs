@@ -56,3 +56,16 @@ assert.equal(pose(3,0,false,0).bob,.04);
 assert.ok(html.includes('p.y+pose.bob+ly')&&html.includes('base=p.y+pose.bob'));
 assert.ok(html.includes('vE=max(aE,0.0)')&&html.includes('if(aE<-.5)')&&html.includes('gl.uniform1f(loc.windTime,state.t)'));
 console.log('Shared armor gait and explicitly tagged foliage wind binding verified');
+
+const ws=html.indexOf('function addRiverSurface('),we=html.indexOf('addRiverSurface(world,',ws);
+assert.ok(ws>=0&&we>ws,'actual river surface must exist');
+const river=new Function(html.slice(ws,we)+';return addRiverSurface;')();
+const riverMesh=new Mesh();river(riverMesh,0,-48,160,27);
+assert.equal(riverMesh.v.length,360);
+for(let i=0;i<riverMesh.v.length;i+=10){
+ assert.equal(riverMesh.v[i+9],-2,'water material tag');
+ assert.ok(riverMesh.v[i+1]<=-.109&&riverMesh.v[i+1]>=-.25,'water stays below bridge deck');
+}
+assert.ok(html.includes('vWater=step(aE,-1.5)')&&html.includes('if(aE> -1.5)'));
+assert.ok(html.includes('lit=mix(lit,riverColor,waterMask);')&&html.includes('uTime*1.35'));
+console.log('River surface elevation and animated material binding verified');
