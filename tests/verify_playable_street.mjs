@@ -1,0 +1,4 @@
+import fs from 'node:fs';
+const source=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+function check(source){const start=source.indexOf("// BEGIN playable Pittsburgh street detail v1"),end=source.indexOf("// END playable Pittsburgh street detail v1");if(start<0||end<start)throw Error("Missing street mesh");const code=source.slice(start,end);const run=()=>new Function(code+";const a=[];steelStreetDetail({box:(...p)=>a.push(p)});return a;")();const a=run();if(a.length<300||a.length>700||a.some(p=>p.slice(0,6).some(x=>!Number.isFinite(x))||p[3]<=0||p[4]<=0||p[5]<=0||p[1]+p[4]/2>.05||p[2]-p[5]/2<-35)||JSON.stringify(a)!==JSON.stringify(run())||!source.includes("steelStreetDetail(world);"))throw Error("Street geometry contract");return {pieces:a.length,deterministic:true,maxHeight:Math.max(...a.map(p=>p[1]+p[4]/2)),minZ:Math.min(...a.map(p=>p[2]-p[5]/2))};}
+console.log(JSON.stringify(check(source)));
