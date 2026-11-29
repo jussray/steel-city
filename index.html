@@ -811,7 +811,45 @@ const steps=[[8,15,3.4,3.4,1.15],[11,11,3.5,3.8,2.4],[14,7,3.5,4,3.8],[17,3,7.0,
 // Street-level basketball-style arches and rooftop symbols, original look.
 for(let zz of [-12,34])world.box(-6.9,1.3,zz,1.1,2.5,.7,'#bd7f36',.25);
 // Curated, original street-level art: parked traffic, crosswalks, shop canopy silhouettes and lit rails.
-function vehicle(x,z,color){world.box(x,.63,z,1.85,1.06,3.85,color);world.box(x,1.28,z-.12,1.48,.62,2.15,'#273b54');for(const dx of [-.78,.78])for(const dz of [-1.17,1.17])world.box(x+dx,.32,z+dz,.33,.58,.60,'#101c2b');for(const dx of [-.52,.52]){world.box(x+dx,.85,z-1.93,.31,.24,.06,'#f7da98',1.6);world.box(x+dx,.83,z+1.94,.31,.20,.06,'#e74d65',.55)}}
+// BEGIN playable street vehicle v1: original mesh, no sprites or art changes.
+function buildStreetVehicle(m,x,z,paint,yaw=0,scale=1){
+ const [glass,rubber,metal,headlight,taillight,trim]=['#253d53','#101820','#9aaab7','#ffe4aa','#db465f','#37414c'];
+ const co=Math.cos(yaw),si=Math.sin(yaw);
+ const point=([a,b,c])=>[x+(a*co-c*si)*scale,b*scale,z+(a*si+c*co)*scale];
+ const tri=(a,b,c,color,glow=0)=>m.tri(point(a),point(b),point(c),color,glow);
+ const quad=(a,b,c,d,color,glow=0)=>{tri(a,b,c,color,glow);tri(a,c,d,color,glow);};
+ // Cross-sections describe bumper, hood, doors and trunk. Outward winding survives rotation.
+ const ring=(z,w,top,bottom)=>[[-w*.83,bottom,z],[w*.83,bottom,z],[w,bottom+.15,z],[w,top-.11,z],[w*.79,top,z],[-w*.79,top,z],[-w,top-.11,z],[-w,bottom+.15,z]];
+ const sections=[ring(-1.92,.70,.76,.35),ring(-1.58,.91,.92,.29),ring(-.62,.94,1.02,.29),ring(.72,.94,1.02,.29),ring(1.60,.89,.91,.29),ring(1.92,.70,.76,.35)];
+ for(let k=0;k<sections.length-1;k++)for(let j=0;j<8;j++){const n=(j+1)%8;quad(sections[k][j],sections[k+1][j],sections[k+1][n],sections[k][n],j===0?trim:paint);}
+ for(const end of [0,sections.length-1]){const r=sections[end],center=[0,.57,r[0][2]];for(let j=0;j<8;j++){const n=(j+1)%8;if(end===0)tri(center,r[n],r[j],paint);else tri(center,r[j],r[n],paint);}}
+ // Sloping windscreen and rear glass; roof, side glass and pillars are distinct surfaces.
+ const a=[-.77,.98,-.92],b=[.77,.98,-.92],c=[.59,1.54,-.34],d=[-.59,1.54,-.34];
+ const e=[-.77,.98,1.10],f=[.77,.98,1.10],g=[.59,1.54,.65],h=[-.59,1.54,.65];
+ quad(a,b,c,d,glass);quad(d,c,g,h,paint);quad(f,e,h,g,glass);quad(e,a,d,h,glass);quad(b,f,g,c,glass);
+ for(const side of [-1,1]){
+  const p0=[side*.755,1.02,.13],p1=[side*.767,1.02,.21],p2=[side*.603,1.535,.21],p3=[side*.603,1.535,.13];
+  if(side<0)quad(p1,p0,p3,p2,trim);else quad(p0,p1,p2,p3,trim);
+  // Round tires and separate metal hubs. Fixed tessellation keeps mobile geometry bounded.
+  for(const axle of [-1.19,1.19]){
+   const inner=side*.76,outer=side*1.00,cap=side*1.008;
+   const circle=(u,r,j)=>[u,.34+r*Math.cos(j*Math.PI/5),axle+r*Math.sin(j*Math.PI/5)];
+   for(let j=0;j<10;j++){
+    const a=circle(inner,.34,j),b=circle(inner,.34,j+1),c=circle(outer,.34,j+1),d=circle(outer,.34,j);
+    const i=circle(cap,.19,j),k=circle(cap,.19,j+1),o=circle(cap,.34,j),n=circle(cap,.34,j+1),hub=[cap,.34,axle];
+    if(side>0){quad(a,b,c,d,rubber);quad(o,i,k,n,rubber);tri(hub,i,k,metal);}
+    else {quad(d,c,b,a,rubber);quad(n,k,i,o,rubber);tri(hub,k,i,metal);}
+   }
+  }
+ }
+ for(const side of [-1,1]){
+  const l=side*.48-.17,r=side*.48+.17;
+  quad([r,.59,-1.925],[l,.59,-1.925],[l,.72,-1.925],[r,.72,-1.925],headlight,1.2);
+  quad([l,.60,1.925],[r,.60,1.925],[r,.71,1.925],[l,.71,1.925],taillight,.65);
+ }
+}
+// END playable street vehicle v1
+function vehicle(x,z,color){buildStreetVehicle(world,x,z,color,0,1);}
 for(const v of [[-10.35,21,'#536477'],[10.45,-12,'#824e48'],[-10.35,-28,'#4f7d83'],[10.35,42,'#2f424f']])vehicle(...v);
 for(const z of [9,30])for(let i=-6;i<=6;i++)world.box(i*.87,.01,z,.50,.015,1.35,'#a6acaf',.24);
 for(const x of [-12,12])for(const z of [-26,-2,18,43]){
