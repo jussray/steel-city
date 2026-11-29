@@ -91,3 +91,18 @@ for(let i=0;i<wetFrame.v.length;i+=10){
 assert.ok(html.includes("matchMedia('(prefers-reduced-motion: reduce)')"));
 assert.ok(html.includes('addSteelRain(dynamic,state.pos,state.t,'));
 console.log('Deterministic world-space rain, occlusion, and motion opt-out verified');
+
+const roomStart=html.indexOf('function addWindowDetail('),roomEnd=html.indexOf('function tower(',roomStart);
+assert.ok(roomStart>=0&&roomEnd>roomStart,'window detail geometry exists');
+const windows=new Function(html.slice(roomStart,roomEnd)+';return addWindowDetail;')();
+const litWindow=new Mesh(),darkWindow=new Mesh();
+assert.equal(windows(litWindow,0,3,5,1,.65),3);
+assert.equal(windows(darkWindow,0,3,5,-1,.15),2);
+assert.equal(litWindow.v.length,1080);
+assert.equal(darkWindow.v.length,720);
+for(let i=0;i<litWindow.v.length;i+=10){
+ assert.ok(litWindow.v.slice(i,i+10).every(Number.isFinite));
+ assert.ok(Math.abs(litWindow.v[i])<=.34&&litWindow.v[i+1]>=2.75&&litWindow.v[i+1]<=3.25&&litWindow.v[i+2]>5&&litWindow.v[i+2]<5.12);
+}
+assert.ok(html.includes('addWindowDetail(world,x+xx,yy,z+d/2,1,emission)'));
+console.log('Lit window framing and interior silhouette mesh bounds verified');
