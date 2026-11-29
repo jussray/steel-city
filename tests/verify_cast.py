@@ -52,6 +52,7 @@ def gold_ratio(page, clip):
 
 def run(browser, mode):
     page = browser.new_page(viewport={"width": 1280, "height": 760}, device_scale_factor=1)
+    page.clock.install()
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     if mode == "fallback":
@@ -106,8 +107,32 @@ def run(browser, mode):
     assert metrics["maraClock"]["gold"] > 0.002, (mode, "clock face / sign not lit", metrics)
 
     # 3. Steel Star close-up: approach the star at z=15 without collecting it.
-    hold("KeyD", "window.__steelCityDebug().x > -0.2")
-    hold("KeyW", "window.__steelCityDebug().z < 19.2")
+    # A software frame can integrate up to 0.5 seconds (3.5 world units).
+    # Polling a held key can overshoot the pickup boundary before keyup.
+    # Freeze only the test browser clock for precision input; real keyboard
+    # events and the unchanged simulation still move the avatar.
+    page.clock.pause_at(page.evaluate("Date.now()") + 100)
+    try:
+        def center_on(axis, target, negative, positive):
+            for _ in range(40):
+                current = dbg()[axis]
+                error = target - current
+                if abs(error) <= .65:
+                    return
+                key = positive if error > 0 else negative
+                page.keyboard.down(key)
+                try:
+                    page.clock.fast_forward(max(50, min(150, int(abs(error) / 7 * 1000))))
+                finally:
+                    page.keyboard.up(key)
+                assert dbg()["stars"] == 0, (mode, "precision approach collected star", dbg())
+            raise AssertionError((mode, "could not reach close-up pose", axis, dbg()))
+        center_on("x", 0, "KeyA", "KeyD")
+        center_on("z", 19.2, "KeyW", "KeyS")
+        closeup = dbg()
+        assert abs(closeup["x"]) <= .65 and abs(closeup["z"] - 19.2) <= .65, (mode, closeup)
+    finally:
+        page.clock.resume()
     page.wait_for_timeout(400)
     assert dbg()["stars"] == 0, "close-up must not collect the star"
     shot("star")
