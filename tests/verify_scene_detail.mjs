@@ -51,7 +51,7 @@ const p=pose(Math.PI/2,1,false,0),left=p.limb(-1),right=p.limb(1);
 assert.equal(left.leg,-right.leg);assert.equal(left.arm,-left.leg);
 assert.ok(left.stepY>=0&&right.stepY>0);
 assert.equal(pose(3,1,true,0).wave,0);
-assert.equal(pose(3,0,false,0).limb(1).armZ,0);
+assert.equal(Math.abs(pose(3,0,false,0).limb(1).armZ),0);
 assert.equal(pose(3,0,false,0).bob,.04);
 assert.ok(html.includes('p.y+pose.bob+ly')&&html.includes('base=p.y+pose.bob'));
 assert.ok(html.includes('vE=max(aE,0.0)')&&html.includes('if(aE<-.5)')&&html.includes('gl.uniform1f(loc.windTime,state.t)'));
