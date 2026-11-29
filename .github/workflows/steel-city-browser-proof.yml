@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - main
+      - feat/active-villain-combat-v1
       - feat/playable-vehicle-mesh-v1
       - feat/market-square-detail-20261128
       - build/restore-steel-city-saga
@@ -35,6 +36,7 @@ jobs:
           node tests/verify_playable_character.mjs
           node tests/verify_playable_architecture.mjs
           node tests/verify_playable_street.mjs
+          node tests/verify_active_combat.mjs
       - name: Verify native source contracts (not Unreal compilation)
         run: python tests/verify_native_source.py
       - name: Verify slow-render simulation timing and hidden-tab reset
