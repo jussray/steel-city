@@ -757,7 +757,34 @@ for(const h of hillsideHomes){
 }
 world.rod([-72,1,-72],[-47,15,-72],.22,'#b7a28b');world.box(-58,10,-71,4,2,2,'#9b3324');world.box(-58,11,-69.9,3.7,.5,.07,'#f3bf6a',.65);
 // Downtown towers: tailored shapes inspired by PPG Place, the Steel Tower and glass office towers.
-function tower(x,z,w,d,h,base,win,spacing=2.0){world.box(x,h/2,z,w,h,d,base);buildings.push({x,z,w,d,h});for(let yy=2;yy<h-1;yy+=spacing){for(let xx=-w/2+1;xx<w/2-.5;xx+=1.45){if(rand()>.18){let cc=rand()>.3?win:'#475c79';world.box(x+xx,yy,z+d/2+.025,.63,.42,.05,cc,rand()>.23?.65:.15);world.box(x+xx,yy,z-d/2-.025,.63,.42,.05,cc,.5)}}for(let zz=-d/2+1;zz<d/2-.5;zz+=1.7){if(rand()>.29)world.box(x+w/2+.025,yy,z+zz,.05,.45,.7,win,.5);if(rand()>.29)world.box(x-w/2-.025,yy,z+zz,.05,.45,.7,win,.5)}}world.box(x,h+.15,z,w+.16,.25,d+.16,'#869398',.12);
+// BEGIN playable architecture v1: street-facing Pittsburgh masonry and steel trim.
+function steelFacadeDetail(m,x,z,w,d,h){
+ const masonry=h<22,edge=masonry?'#a08b70':'#647a8e',shadow=masonry?'#353b45':'#22334a',sill=masonry?'#b9a489':'#8094a8';
+ for(const axis of [0,1])for(const side of [-1,1]){
+  const span=axis===0?w:d,depth=axis===0?d:w;
+  const band=(u,y,width,height,offset,thick,col)=>{
+   if(axis===0)m.box(x+u,y,z+side*(depth/2+offset),width,height,thick,col);
+   else m.box(x+side*(depth/2+offset),y,z+u,thick,height,width,col);
+  };
+  band(0,.24,span,.26,.045,.07,shadow);
+  band(0,.45,span,.12,.055,.09,sill);
+  for(const edgeSign of [-1,1])band(edgeSign*(span/2-.19),Math.min(h*.5,3.3),.20,Math.min(h-.5,5.8),.055,.09,edge);
+  for(let y=2.75;y<h-.4&&y<9;y+=2.25)band(0,y,span-.3,.09,.045,.075,sill);
+ }
+}
+function steelWindowFrame(m,x,y,z,axis,side,w,h){
+ const frame='#697a87',divider='#26374a';
+ const part=(u,v,ww,hh,offset,thick,col)=>{
+  if(axis===0)m.box(x+u,y+v,z+side*offset,ww,hh,thick,col);
+  else m.box(x+side*offset,y+v,z+u,thick,hh,ww,col);
+ };
+ for(const sign of [-1,1])part(sign*(w/2+.032),0,.058,h+.12,.055,.07,frame);
+ for(const sign of [-1,1])part(0,sign*(h/2+.03),w+.12,.055,.055,.07,frame);
+ part(0,-h/2-.075,w+.2,.04,.06,.08,frame);
+ part(0,0,.036,h,.062,.045,divider);
+}
+// END playable architecture v1
+function tower(x,z,w,d,h,base,win,spacing=2.0){world.box(x,h/2,z,w,h,d,base);buildings.push({x,z,w,d,h});steelFacadeDetail(world,x,z,w,d,h);for(let yy=2;yy<h-1;yy+=spacing){for(let xx=-w/2+1;xx<w/2-.5;xx+=1.45){if(rand()>.18){let cc=rand()>.3?win:'#475c79';world.box(x+xx,yy,z+d/2+.025,.63,.42,.05,cc,rand()>.23?.65:.15);world.box(x+xx,yy,z-d/2-.025,.63,.42,.05,cc,.5);if(yy<8){steelWindowFrame(world,x+xx,yy,z+d/2,0,1,.63,.42);steelWindowFrame(world,x+xx,yy,z-d/2,0,-1,.63,.42)}}}for(let zz=-d/2+1;zz<d/2-.5;zz+=1.7){if(rand()>.29){world.box(x+w/2+.025,yy,z+zz,.05,.45,.7,win,.5);if(yy<8)steelWindowFrame(world,x+w/2,yy,z+zz,1,1,.7,.45)}if(rand()>.29){world.box(x-w/2-.025,yy,z+zz,.05,.45,.7,win,.5);if(yy<8)steelWindowFrame(world,x-w/2,yy,z+zz,1,-1,.7,.45)}}}world.box(x,h+.15,z,w+.16,.25,d+.16,'#869398',.12);
  // Architectural silhouette: stepped masonry, recessed facade columns and shop-level awnings.
  const masonry=h<22,accent=masonry?'#ad9472':'#8e9ead';
  for(const sx of [-1,1]){
