@@ -37,6 +37,7 @@ jobs:
           node tests/verify_playable_architecture.mjs
           node tests/verify_playable_street.mjs
           node tests/verify_active_combat.mjs
+          node tests/verify_boss_patterns.mjs
       - name: Verify native source contracts (not Unreal compilation)
         run: python tests/verify_native_source.py
       - name: Verify slow-render simulation timing and hidden-tab reset
