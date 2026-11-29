@@ -651,6 +651,11 @@ void main(){
  float nearDetail=1.0-smoothstep(6.0,24.0,length(uCam-vPos));
  wetSurface*=1.0+asphaltMask*nearDetail*(1.0-puddle*.82)*(aggregate-.5)*.30;
  lit=mix(lit,wetSurface,ground*.91);
+ // Close-range concrete slabs and joints, restricted to the existing sidewalks.
+ float sidewalkMask=uStaticScene*smoothstep(.85,.98,n.y)*(1.0-smoothstep(.04,.15,abs(vPos.y)))*(1.0-smoothstep(.78,1.0,abs(abs(vPos.x)-8.0)))*(1.0-smoothstep(.15,.5,vE));
+ float slab=fract((vPos.z+38.0)/2.6);
+ float jointLine=1.0-smoothstep(.008,.027,min(slab,1.0-slab));
+ lit*=1.0+sidewalkMask*nearDetail*((aggregate-.5)*.16-jointLine*.22);
  // Explicit river material: flowing ripple normals and warm bridge-light streaks.
  float waterMask=vWater*uStaticScene*smoothstep(.72,.97,n.y);
  float waveA=sin(vPos.z*2.4+vPos.x*.62-uTime*1.35);
@@ -1249,6 +1254,26 @@ function renderArmorFinish(m){
  fabric([-.39,2.02,.34],[.39,2.02,.34],[.60,1.17,.88+flutter],[-.60,1.17,.88+flutter],'#1c2a48');
  fabric([-.60,1.17,.88+flutter],[.60,1.17,.88+flutter],[.80,.22,1.43+flutter*2],[-.80,.22,1.43+flutter*2],'#121c33');
 }
+function addSteelPedestrians(mesh,p,time,enabled,blocked){
+ if(!enabled)return 0;
+ const palette=['#735449','#365c69','#54617d','#665579','#51634b'];
+ let count=0;
+ for(let i=0;i<12;i++){
+  const side=i%2?1:-1,speed=.68+(i%4)*.16,dir=i%3===0?-1:1;
+  const x=side*(8.0+(i%3-1)*.23),z=-30+(((i*13.7+time*speed*dir)%72+72)%72);
+  if(Math.hypot(x-p.x,z-p.z)>24||Math.hypot(x-p.x,z-p.z)<1.5||blocked(x,z,0))continue;
+  const stride=Math.sin((i+time*speed)*6)*.12,scale=.88+(i%4)*.07,shirt=palette[i%palette.length],skin=i%2?'#9a684d':'#67452f';
+  mesh.box(x,1.27*scale,z,.55*scale,.72*scale,.36*scale,shirt);
+  mesh.ellipsoid(x,1.89*scale,z,.16*scale,.22*scale,.16*scale,skin,0,6,4);
+  for(const leg of [-1,1]){
+   mesh.box(x+leg*.14*scale,.43*scale,z+stride*leg,.19*scale,.76*scale,.20*scale,'#262c39');
+   mesh.box(x+leg*.36*scale,1.16*scale,z-stride*leg,.16*scale,.58*scale,.17*scale,shirt);
+   mesh.box(x+leg*.14*scale,.09*scale,z+stride*leg-dir*.035,.22*scale,.13*scale,.30*scale,'#333b48');
+  }
+  count++;
+ }
+ return count;
+}
 function addSteelRain(mesh,p,time,enabled,blocked){
  // World-space rain is cosmetic and deterministic: never writes simulation or collision state.
  if(!enabled)return 0;
@@ -1270,6 +1295,7 @@ function renderDynamic(){dynamic.v.length=0;for(const k in castStats)castStats[k
 if(sky.active){dynamic.box(state.pos.x,state.pos.y+.75,state.pos.z+.8,.44,1.5,.22,'#12b4ff',1.15);dynamic.pyramid(state.pos.x,state.pos.y+.15,state.pos.z+1.0,.54,-1.8,.52,'#1ab8ff',1.25)}
 for(let e of sky.enemies){if(e.dead||!(sky.active||sagaStage>=4))continue;drawAlienBug(dynamic,e,1,'#1a1024')}
 for(let s of sky.enemyShots){dynamic.box(s.x,s.y,s.z,.56,.56,.56,'#ee69ff',2.1)}for(let s of sky.shots){dynamic.rod([s.x,s.y,s.z],[s.x-s.vx*.038,s.y-s.vy*.038,s.z-s.vz*.038],.22,'#6cefff',2.2);dynamic.ellipsoid(s.x,s.y,s.z,.17,.17,.17,'#d5ffff',2.6,6,3)}for(let b of sky.bursts){let rr=(.45-b.life)*5;for(let j=0;j<6;j++){let a=j*Math.PI/3;dynamic.rod([b.x,b.y,b.z],[b.x+Math.cos(a)*rr,b.y+Math.sin(a)*rr,b.z],.13,'#ffd889',2.0)}}
+addSteelPedestrians(dynamic,state.pos,steelRainMotion.matches?0:state.t,state.started,obstacle);
 addSteelRain(dynamic,state.pos,state.t,state.started&&!state.paused&&steelRainEnabled&&!steelRainMotion.matches,obstacle);
 castStats.dynamicVertices=dynamic.v.length/10;let f=new Float32Array(dynamic.v);upload(dbuf,f,gl.DYNAMIC_DRAW);}
 function perspective(fov,aspect,n,far){let v=1/Math.tan(fov/2),nf=1/(n-far);return new Float32Array([v/aspect,0,0,0,0,v,0,0,0,0,(far+n)*nf,-1,0,0,2*far*n*nf,0])}
