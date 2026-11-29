@@ -1127,7 +1127,14 @@ function tick(dt){state.t+=dt;if(!state.started||state.paused)return;const prevX
  if(sky.active||(!obstacle(state.pos.x,nz,state.pos.y)&&STEEL_HILL.canTraverseGround(state.pos.x,nz)))state.pos.z=nz;if(mag)state.heading=window.__steelHeadingForMotion(dx,dz);const traveled=Math.hypot(state.pos.x-prevX,state.pos.z-prevZ);const moveGoal=sky.active?0:Math.min(1,traveled/Math.max(.001,7*dt));state.moveBlend+=(moveGoal-state.moveBlend)*Math.min(1,dt*12);if(traveled>.0001&&!sky.active)state.gaitPhase+=traveled*1.9;if(sky.active){state.vel=0;skyTick(dt)}else state.vel-=19.8*dt;let prevY=state.pos.y;state.pos.y+=state.vel*dt;const floor=yGround(state.pos.x,state.pos.z);if(!sky.active&&state.pos.y<=floor&&state.vel<=0){state.pos.y=floor;state.vel=0;state.ground=true}else state.ground=false;if(!sky.active&&state.pos.y<-4){state.pos={x:0,y:0,z:27};state.vel=0;toast('RETURNED TO DOWNTOWN')}
 if(!sky.active)skyTick(dt);sagaTick(dt);for(let p of pickups){if(state.stars>=5)break;if(p.taken)continue;let d=Math.hypot(state.pos.x-p.x,state.pos.z-p.z),h=Math.abs(state.pos.y+1.4-p.y);if(d<1.75&&h<2.1){p.taken=true;state.stars++;if(state.note)state.note('star');toast('✦ STEEL STAR COLLECTED · '+state.stars+' / 5');if(state.stars===5){el('objectiveTitle').textContent='Reach the Golden Bridge';el('objectiveDetail').textContent='Return to bridge entrance · press E'}}}
 if(Math.hypot(state.pos.x-gate.x,state.pos.z-gate.z)<3.6&&state.stars>=5)finish();el('count').textContent=state.stars+'/5';if(state.pos.z<-63)el('place').textContent='MOUNT WASHINGTON · HILLSIDE HOMES';else if(state.pos.z<-23)el('place').textContent='GOLDEN BRIDGE · THE THREE RIVERS';else if(state.pos.x>7&&state.pos.z<0)el('place').textContent='POINT STATE PARK · RIVERFRONT';else if(state.pos.x>7)el('place').textContent='ROOFTOP PARKOUR · MARKET DISTRICT';else el('place').textContent='DOWNTOWN · GOLDEN TRIANGLE';el('compass').textContent=(Math.round(((state.yaw%(Math.PI*2)+Math.PI*2)%(Math.PI*2))*180/Math.PI))+'°  ◇  '+(sky.active?'SKY PATROL':'FREE EXPLORE');}
-function renderHero(m){const p=state.pos,walk=Math.sin(state.gaitPhase)*state.moveBlend,base=p.y+.04+(sky.active?.06*Math.sin(state.t*5):.045*Math.abs(walk));let ang=state.heading,cs=Math.cos(ang),sn=Math.sin(ang);function transform(a){return[p.x+a[0]*cs+a[2]*sn,base+a[1],p.z-a[0]*sn+a[2]*cs]}function emit(B){for(let i=0;i<B.v.length;i+=10){let o=transform([B.v[i],B.v[i+1],B.v[i+2]]),n=[B.v[i+3]*cs+B.v[i+5]*sn,B.v[i+4],-B.v[i+3]*sn+B.v[i+5]*cs];m.v.push(...o,...n,...B.v.slice(i+6,i+10))}}function box(lx,ly,lz,w,h,d,col,gl=0){const B=new Mesh();B.box(lx,ly,lz,w,h,d,col,gl);emit(B)}
+// Shared gait pose keeps armor, boots and gloves attached to the moving joints.
+function steelArmorPose(phase,blend,flying,time,side){
+ const step=flying?0:Math.sin(phase)*blend*side, lift=Math.max(0,step)*.16;
+ const bob=.04+(flying?.06*Math.sin(time*5):.045*Math.abs(step));
+ return {bob,hip:[side*.22,1.13,0],knee:[side*.23,.70+lift*.55,step*.24],ankle:[side*.23,.28+lift,step*.39],
+  shoulder:[side*.59,1.99,.01],elbow:[side*.63,1.55,.08-step*.20],hand:[side*.63,1.02,.06-step*.34]};
+}
+function renderHero(m){const p=state.pos,walk=Math.sin(state.gaitPhase)*state.moveBlend,base=p.y+steelArmorPose(state.gaitPhase,state.moveBlend,sky.active,state.t,1).bob;let ang=state.heading,cs=Math.cos(ang),sn=Math.sin(ang);function transform(a){return[p.x+a[0]*cs+a[2]*sn,base+a[1],p.z-a[0]*sn+a[2]*cs]}function emit(B){for(let i=0;i<B.v.length;i+=10){let o=transform([B.v[i],B.v[i+1],B.v[i+2]]),n=[B.v[i+3]*cs+B.v[i+5]*sn,B.v[i+4],-B.v[i+3]*sn+B.v[i+5]*cs];m.v.push(...o,...n,...B.v.slice(i+6,i+10))}}function box(lx,ly,lz,w,h,d,col,gl=0){const B=new Mesh();B.box(lx,ly,lz,w,h,d,col,gl);emit(B)}
 // Storyboard emblem: face=-1 is the chest (hero front, -z), face=+1 the back the third-person camera sees.
 function emblem(lx,ly,lz,face,R,r,d,col,glow){const B=new Mesh();B.star(lx,ly,lz,[face,0,0],[0,1,0],R,r,d,col,glow);emit(B);castStats.heroEmblems++}
 // Original armored explorer with metallic shoulder guards, visor and animated legs.
@@ -1139,10 +1146,11 @@ for(const side of [-1,1]){
  box(side*.60,2.06,-.03,.18,.025,.38,'#b89653',.16);
  box(side*.61,1.23,.1,.26,.045,.25,'#b89550',.16);
  // Dark glove with a bridge-gold knuckle guard; swings with the existing arm gait.
- box(side*.6,.98-side*.14*walk,.08,.24,.22,.25,'#12151d');
- box(side*.6,.98-side*.14*walk,-.05,.25,.06,.03,'#f2c463',1.05);
- box(side*.25,.65,-.19,.11,.46,.07,'#9b7f4a',.12);
- box(side*.24,.19,-.25,.28,.06,.29,'#b39156',.15);
+ const joint=steelArmorPose(state.gaitPhase,state.moveBlend,sky.active,state.t,side);
+ box(joint.hand[0],joint.hand[1],joint.hand[2],.24,.22,.25,'#12151d');
+ box(joint.hand[0],joint.hand[1],joint.hand[2]-.14,.25,.06,.03,'#f2c463',1.05);
+ box(joint.knee[0],joint.knee[1],joint.knee[2]-.17,.15,.18,.07,'#9b7f4a',.12);
+ box(joint.ankle[0],joint.ankle[1]-.08,joint.ankle[2]-.25,.28,.06,.29,'#b39156',.15);
  // Gold trim lines: torso seams and back yoke.
  box(side*.40,1.54,.26,.018,.65,.015,'#b99752',.12);
  box(side*.27,1.79,.43,.016,.64,.012,'#b99752',.12);
@@ -1176,9 +1184,11 @@ if(sky.active){
 }
 // Rounded armor is built as real directional-lit geometry, not a pasted character illustration.
 function renderArmorFinish(m){
- const ang=state.heading,cs=Math.cos(ang),sn=Math.sin(ang),p=state.pos;
- function append(B){for(let i=0;i<B.v.length;i+=10){const lx=B.v[i],ly=B.v[i+1],lz=B.v[i+2],nx=B.v[i+3],ny=B.v[i+4],nz=B.v[i+5];m.v.push(p.x+lx*cs+lz*sn,p.y+ly,p.z-lx*sn+lz*cs,nx*cs+nz*sn,ny,-nx*sn+nz*cs,...B.v.slice(i+6,i+10))}}
+ const ang=state.heading,cs=Math.cos(ang),sn=Math.sin(ang),p=state.pos,bob=steelArmorPose(state.gaitPhase,state.moveBlend,sky.active,state.t,1).bob;
+ function append(B){for(let i=0;i<B.v.length;i+=10){const lx=B.v[i],ly=B.v[i+1],lz=B.v[i+2],nx=B.v[i+3],ny=B.v[i+4],nz=B.v[i+5];m.v.push(p.x+lx*cs+lz*sn,p.y+bob+ly,p.z-lx*sn+lz*cs,nx*cs+nz*sn,ny,-nx*sn+nz*cs,...B.v.slice(i+6,i+10))}}
  function shell(x,y,z,rx,ry,rz,col,glow=0,seg=8,rings=4){const B=new Mesh();B.ellipsoid(x,y,z,rx,ry,rz,col,glow,seg,rings);append(B)}
+ // Rotate the existing smooth ellipsoid mesh around a limb midpoint; normals follow the joint.
+ function limb(a,b,rx,rz,col){const dy=b[1]-a[1],dz=b[2]-a[2],angle=Math.atan2(dz,dy),ca=Math.cos(angle),sa=Math.sin(angle),B=new Mesh();B.ellipsoid(0,0,0,rx,Math.hypot(dy,dz)/2+.045,rz,col,0,8,4);for(let i=0;i<B.v.length;i+=10){const y=B.v[i+1],z=B.v[i+2],ny=B.v[i+4],nz=B.v[i+5];B.v[i]+=(a[0]+b[0])/2;B.v[i+1]=(a[1]+b[1])/2+y*ca-z*sa;B.v[i+2]=(a[2]+b[2])/2+y*sa+z*ca;B.v[i+4]=ny*ca-nz*sa;B.v[i+5]=ny*sa+nz*ca;}append(B)}
  function fabric(a,b,c,d,col){const B=new Mesh();B.quad(a,b,c,d,col,.04);append(B)}
  // Sculptural shoulders, curved helmet and layered metal sternum.
  // Dark skin tone, short dark curly hair and trimmed beard (storyboard hero), plus hood collar.
@@ -1208,12 +1218,15 @@ function renderArmorFinish(m){
  for(const side of [-1,1]){
   shell(side*.59,1.99,.01,.33,.26,.31,'#33507a',.10,8,5);
   shell(side*.60,2.01,.01,.31,.035,.305,'#bc9752',.23,8,3);
-  shell(side*.63,1.45,.08,.18,.38,.19,'#22375a');
-  shell(side*.63,1.02,.06,.18,.17,.17,'#101a2d');
-  const leg=sky.active?0:Math.sin(state.gaitPhase)*state.moveBlend*side;
-  shell(side*.22,.79+leg*.11,.03+leg*.14,.22,.43,.25,'#203457');
-  shell(side*.23,.33+leg*.15,-.12+leg*.15,.24,.19,.31,'#9a773d',.22);
-  shell(side*.23,.23+leg*.15,-.23+leg*.15,.22,.09,.31,'#0e1625');
+  const joint=steelArmorPose(state.gaitPhase,state.moveBlend,sky.active,state.t,side);
+  limb(joint.shoulder,joint.elbow,.17,.18,'#22375a');
+  limb(joint.elbow,joint.hand,.145,.16,'#203457');
+  shell(...joint.hand,.15,.15,.16,'#101a2d');
+  limb(joint.hip,joint.knee,.20,.21,'#203457');
+  limb(joint.knee,joint.ankle,.17,.18,'#243c5e');
+  shell(...joint.knee,.16,.15,.16,'#9a773d',.16,6,3);
+  shell(joint.ankle[0],joint.ankle[1],joint.ankle[2]-.12,.24,.19,.31,'#9a773d',.22);
+  shell(joint.ankle[0],joint.ankle[1]-.10,joint.ankle[2]-.23,.22,.09,.31,'#0e1625');
  }
  // Segmented back cape follows the character and billows slightly with movement.
  const flutter=Math.sin(state.t*(sky.active?6.7:3.8))*(sky.active?.25:.11+.15*state.moveBlend);
