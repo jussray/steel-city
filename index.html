@@ -1238,10 +1238,28 @@ function renderArmorFinish(m){
  fabric([-.39,2.02,.34],[.39,2.02,.34],[.60,1.17,.88+flutter],[-.60,1.17,.88+flutter],'#1c2a48');
  fabric([-.60,1.17,.88+flutter],[.60,1.17,.88+flutter],[.80,.22,1.43+flutter*2],[-.80,.22,1.43+flutter*2],'#121c33');
 }
+function addSteelRain(mesh,p,time,enabled,blocked){
+ // World-space rain is cosmetic and deterministic: never writes simulation or collision state.
+ if(!enabled)return 0;
+ const cell=4,ox=Math.floor(p.x/cell),oz=Math.floor(p.z/cell);
+ const frac=v=>v-Math.floor(v),hash=(a,b)=>frac(Math.sin(a*127.1+b*311.7)*43758.5453);
+ let pieces=0;
+ for(let ix=ox-3;ix<=ox+3;ix++)for(let iz=oz-3;iz<=oz+3;iz++){
+  const phase=hash(ix+2,iz-1),fall=frac(phase-time*(.66+phase*.18));
+  const x=(ix+hash(ix,iz))*cell+.38*fall,z=(iz+hash(iz+17,ix-9))*cell;
+  const y=p.y+.65+fall*8;
+  if(Math.hypot(x-p.x,z-p.z)<2||blocked(x,z,y))continue;
+  mesh.rod([x,y,z],[x+.075,y+.53,z+.015],.009,'#7896b4',.10);pieces++;
+ }
+ return pieces;
+}
+const steelRainMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const steelRainEnabled=new URLSearchParams(location.search).get('rain')!=='off';
 function renderDynamic(){dynamic.v.length=0;for(const k in castStats)castStats[k]=0;renderHero(dynamic);renderArmorFinish(dynamic);sagaDraw3D(dynamic);for(let s of pickups){if(state.stars>=5||s.taken)continue;let y=s.y+Math.sin(state.t*3+s.x)*.20;drawSteelStar(dynamic,s,y)}if(state.stars>=5&&!state.finished){let y=5.2+Math.sin(state.t*2)*.6;dynamic.rod([0,y-1.2,-33],[0,y+1.2,-33],.20,'#ffe9ab',1.9)}
 if(sky.active){dynamic.box(state.pos.x,state.pos.y+.75,state.pos.z+.8,.44,1.5,.22,'#12b4ff',1.15);dynamic.pyramid(state.pos.x,state.pos.y+.15,state.pos.z+1.0,.54,-1.8,.52,'#1ab8ff',1.25)}
 for(let e of sky.enemies){if(e.dead||!(sky.active||sagaStage>=4))continue;drawAlienBug(dynamic,e,1,'#1a1024')}
 for(let s of sky.enemyShots){dynamic.box(s.x,s.y,s.z,.56,.56,.56,'#ee69ff',2.1)}for(let s of sky.shots){dynamic.rod([s.x,s.y,s.z],[s.x-s.vx*.038,s.y-s.vy*.038,s.z-s.vz*.038],.22,'#6cefff',2.2);dynamic.ellipsoid(s.x,s.y,s.z,.17,.17,.17,'#d5ffff',2.6,6,3)}for(let b of sky.bursts){let rr=(.45-b.life)*5;for(let j=0;j<6;j++){let a=j*Math.PI/3;dynamic.rod([b.x,b.y,b.z],[b.x+Math.cos(a)*rr,b.y+Math.sin(a)*rr,b.z],.13,'#ffd889',2.0)}}
+addSteelRain(dynamic,state.pos,state.t,state.started&&!state.paused&&steelRainEnabled&&!steelRainMotion.matches,obstacle);
 castStats.dynamicVertices=dynamic.v.length/10;let f=new Float32Array(dynamic.v);upload(dbuf,f,gl.DYNAMIC_DRAW);}
 function perspective(fov,aspect,n,far){let v=1/Math.tan(fov/2),nf=1/(n-far);return new Float32Array([v/aspect,0,0,0,0,v,0,0,0,0,(far+n)*nf,-1,0,0,2*far*n*nf,0])}
 function look(eye,at){const z=unit(sub(eye,at)),x=unit(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]),-(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]),-(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]),1])}
