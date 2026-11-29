@@ -606,6 +606,7 @@ void main(){
  }
  float upright=1.0-smoothstep(.12,.42,abs(n.y));
  float facade=uStaticScene*upright*smoothstep(3.0,4.5,vPos.y)*(1.0-smoothstep(.10,.38,vE));
+ if(facade>0.0){
  vec2 wallUv=abs(n.z)>abs(n.x)?vPos.xy:vec2(vPos.z,vPos.y);
  float course=fract(wallUv.y*1.40);
  float alternate=mod(floor(wallUv.y*1.40),2.0)*.5;
@@ -614,13 +615,20 @@ void main(){
              (1.0-smoothstep(.025,.085,min(joint,1.0-joint)))*.30;
  float patina=fract(sin(dot(floor(wallUv*2.3),vec2(91.17,67.32)))*43758.5453);
  lit=mix(lit,lit*(.90+.11*patina-.20*clamp(grout,0.0,1.0)),facade*.75);
+ }
  float windowGlass=uStaticScene*upright*smoothstep(.25,.53,vE)*(1.0-smoothstep(1.25,1.9,vE))*smoothstep(3.0,5.0,vPos.y);
+ if(windowGlass>0.0){
  float glassFresnel=pow(1.0-max(dot(n,viewDir),0.0),3.0);
  float glassSpark=pow(max(dot(n,halfLight),0.0),36.0);
  lit+=windowGlass*(vec3(.09,.19,.31)*glassFresnel+vec3(.61,.45,.25)*glassSpark*.75);
+ }
  // Rain-slick street lighting: world-space amber/violet reflected glow.
  // Only low horizontal surfaces change; buildings and character remain 3D.
  float ground=smoothstep(.78,.97,n.y)*smoothstep(-.56,-.16,vPos.y)*(1.0-smoothstep(.10,.55,vPos.y));
+ vec2 gritCell=mod(floor(vPos.xz*17.0),64.0);
+ float aggregate=fract(fract(dot(gritCell,vec2(.06711,.00584)))*52.9829);
+ float nearDetail=1.0-smoothstep(6.0,24.0,length(uCam-vPos));
+ if(ground>0.0){
  float pooling=.50+.17*sin(vPos.x*.46+1.8*sin(vPos.z*.29))+
                .17*sin(vPos.z*.53+2.1*sin(vPos.x*.31))+
                .12*sin(vPos.x*.83-vPos.z*.41+sin(vPos.z*.19));
@@ -646,18 +654,20 @@ void main(){
  // Close-range aggregate and patch variation, deterministic world-space microtexture.
  // Puddles suppress grain; water and distant surfaces remain free of noisy detail.
  float asphaltMask=uStaticScene*ground*smoothstep(-.23,-.10,vPos.y)*(1.0-smoothstep(.08,.30,vPos.y));
- vec2 gritCell=mod(floor(vPos.xz*17.0),64.0);
- float aggregate=fract(fract(dot(gritCell,vec2(.06711,.00584)))*52.9829);
- float nearDetail=1.0-smoothstep(6.0,24.0,length(uCam-vPos));
+
  wetSurface*=1.0+asphaltMask*nearDetail*(1.0-puddle*.82)*(aggregate-.5)*.30;
  lit=mix(lit,wetSurface,ground*.91);
+ }
  // Close-range concrete slabs and joints, restricted to the existing sidewalks.
  float sidewalkMask=uStaticScene*smoothstep(.85,.98,n.y)*(1.0-smoothstep(.04,.15,abs(vPos.y)))*(1.0-smoothstep(.78,1.0,abs(abs(vPos.x)-8.0)))*(1.0-smoothstep(.15,.5,vE));
+ if(sidewalkMask>0.0){
  float slab=fract((vPos.z+38.0)/2.6);
  float jointLine=1.0-smoothstep(.008,.027,min(slab,1.0-slab));
  lit*=1.0+sidewalkMask*nearDetail*((aggregate-.5)*.16-jointLine*.22);
+ }
  // Explicit river material: flowing ripple normals and warm bridge-light streaks.
  float waterMask=vWater*uStaticScene*smoothstep(.72,.97,n.y);
+ if(waterMask>0.0){
  float waveA=sin(vPos.z*2.4+vPos.x*.62-uTime*1.35);
  float waveB=sin(vPos.x*1.55-vPos.z*.84+uTime*.82);
  vec3 riverN=normalize(vec3(waveB*.12,1.0,waveA*.16));
@@ -666,6 +676,7 @@ void main(){
  float bridgeTrail=exp(-pow((abs(vPos.x)-6.0)*.23,2.0))*(.25+.75*crest);
  vec3 riverColor=mix(vec3(.035,.09,.15),vec3(.15,.27,.39),riverFresnel)+vec3(.31,.18,.045)*bridgeTrail*.55+vec3(.07,.12,.17)*crest*.35;
  lit=mix(lit,riverColor,waterMask);
+ }
  // Bounded local emissive spill, not ray-traced GI or screen-space bloom.
  lit+=localGlow(uGoldGlow,vec3(.95,.52,.12),n)+localGlow(uCyanGlow,vec3(.06,.65,.95),n);
  // Soft contact occlusion under the moving hero, restricted to static horizontal surfaces.

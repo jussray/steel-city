@@ -172,3 +172,19 @@ assert.ok(planar>40&&angled>40,'flat panels and chamfered edges');
 assert.ok(html.includes('plate(side*.59,1.99,.01,')&&html.includes('plate(0,1.68,-.271,'));
 assert.ok(html.includes('plate(side*.23,.33+limb.stepY,-.12+limb.stepZ,'));
 console.log('Faceted armor panels, normal winding, and gait binding verified');
+
+const shaderStart=html.indexOf('const F=`'),shaderEnd=html.indexOf('`;',shaderStart);
+assert.ok(shaderStart>=0&&shaderEnd>shaderStart);
+const fragment=html.slice(shaderStart,shaderEnd);
+for(const [guard,first,last] of [
+ ['if(facade>0.0){','vec2 wallUv=','lit=mix(lit,lit*(.90+.11*patina-.20*clamp(grout,0.0,1.0)),facade*.75);'],
+ ['if(windowGlass>0.0){','float glassFresnel=','lit+=windowGlass*'],
+ ['if(ground>0.0){','float pooling=','lit=mix(lit,wetSurface,ground*.91);'],
+ ['if(sidewalkMask>0.0){','float slab=','lit*=1.0+sidewalkMask*nearDetail*'],
+ ['if(waterMask>0.0){','float waveA=','lit=mix(lit,riverColor,waterMask);']
+]){
+ const g=fragment.indexOf(guard),a=fragment.indexOf(first),z=fragment.indexOf(last);
+ assert.ok(g>=0&&a>g&&z>a&&fragment.indexOf('}',z)>z,'expensive material work must be gated: '+guard);
+}
+assert.ok(fragment.includes('float fog=smoothstep(49.0,151.0,distance(vPos,uCam))'),'fog preserved');
+console.log('Zero-contribution material branches gated without removing effects');
