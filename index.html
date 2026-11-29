@@ -566,10 +566,11 @@ body.sky-active #steelCinematicGrade{background:radial-gradient(ellipse 92% 86% 
 (()=>{
 const canvas=document.getElementById('game'), gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:true,powerPreference:'high-performance'}) || canvas.getContext('experimental-webgl');
 const el=id=>document.getElementById(id);if(!gl){el('error').classList.add('show');return}
-const V=`attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uP,uV;uniform float uWindTime;varying vec3 vN,vC,vPos;varying float vE;void main(){vec3 p=aP;if(aE<-.5){float w=clamp((aP.y-2.0)/3.0,0.0,1.0);p.x+=sin(uWindTime*.85+aP.z*.31)*.075*w;p.z+=cos(uWindTime*.63+aP.x*.29)*.045*w;}vN=aN;vC=aC;vE=max(aE,0.0);vPos=p;gl_Position=uP*uV*vec4(p,1.0);}`;
+const V=`attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uP,uV;uniform float uWindTime;varying vec3 vN,vC,vPos;varying float vE;varying mediump float vWater;void main(){vec3 p=aP;if(aE<-.5){if(aE> -1.5){float w=clamp((aP.y-2.0)/3.0,0.0,1.0);p.x+=sin(uWindTime*.85+aP.z*.31)*.075*w;p.z+=cos(uWindTime*.63+aP.x*.29)*.045*w;}}vWater=step(aE,-1.5);vN=aN;vC=aC;vE=max(aE,0.0);vPos=p;gl_Position=uP*uV*vec4(p,1.0);}`;
 const F=`precision mediump float;
 varying vec3 vN,vC,vPos;
 varying float vE;
+varying mediump float vWater;
 uniform vec3 uCam;
 uniform float uTime;
 uniform float uStaticScene;
@@ -650,6 +651,16 @@ void main(){
  float nearDetail=1.0-smoothstep(6.0,24.0,length(uCam-vPos));
  wetSurface*=1.0+asphaltMask*nearDetail*(1.0-puddle*.82)*(aggregate-.5)*.30;
  lit=mix(lit,wetSurface,ground*.91);
+ // Explicit river material: flowing ripple normals and warm bridge-light streaks.
+ float waterMask=vWater*uStaticScene*smoothstep(.72,.97,n.y);
+ float waveA=sin(vPos.z*2.4+vPos.x*.62-uTime*1.35);
+ float waveB=sin(vPos.x*1.55-vPos.z*.84+uTime*.82);
+ vec3 riverN=normalize(vec3(waveB*.12,1.0,waveA*.16));
+ float riverFresnel=pow(1.0-max(dot(riverN,viewDir),0.0),3.0);
+ float crest=pow(.5+.5*waveA,8.0);
+ float bridgeTrail=exp(-pow((abs(vPos.x)-6.0)*.23,2.0))*(.25+.75*crest);
+ vec3 riverColor=mix(vec3(.035,.09,.15),vec3(.15,.27,.39),riverFresnel)+vec3(.31,.18,.045)*bridgeTrail*.55+vec3(.07,.12,.17)*crest*.35;
+ lit=mix(lit,riverColor,waterMask);
  // Bounded local emissive spill, not ray-traced GI or screen-space bloom.
  lit+=localGlow(uGoldGlow,vec3(.95,.52,.12),n)+localGlow(uCyanGlow,vec3(.06,.65,.95),n);
  // Soft contact occlusion under the moving hero, restricted to static horizontal surfaces.
@@ -728,7 +739,12 @@ function addStreetFinish(mesh){
 }
 addStreetFinish(world);
 // Dark river with a gold bridge, embankment, and a second skyline across it.
-world.box(0,-.36,-48,160,.12,27,'#0b2943');for(let j=0;j<125;j++){let x=R(-78,78),z=R(-60,-36);world.box(x,-.29,z,R(.12,1.4),.008,.045,rand()>.55?'#1d5765':'#a68f50',.16)}
+function addRiverSurface(mesh,x,z,w,d){
+ // The old river sat below the broad city foundation (top -0.15) and was occluded.
+ // Keep the visible surface below the bridge deck, with an explicit water material tag.
+ mesh.box(x,-.18,z,w,.12,d,'#0b2943',-2);
+}
+addRiverSurface(world,0,-48,160,27);for(let j=0;j<125;j++){let x=R(-78,78),z=R(-60,-36);world.box(x,-.111,z,R(.12,1.4),.008,.045,rand()>.55?'#1d5765':'#a68f50',.16)}
 world.box(0,.15,-47,12,.36,29,'#4c4a42');world.box(0,.39,-47,11.7,.11,29,'#313c44');for(let side of [-1,1]){let x=side*6;for(let j=0;j<=20;j++){let q=j/20,z=-61+q*28,y=1.2+8*Math.sin(Math.PI*q);if(j) {let p=(j-1)/20,pz=-61+p*28,py=1.2+8*Math.sin(Math.PI*p);world.rod([x,py,pz],[x,y,z],.29,BRIDGE_LIGHT.arch,BRIDGE_LIGHT.archEmission)}world.rod([x,.4,z],[x,y,z],.09,BRIDGE_LIGHT.upright,BRIDGE_LIGHT.uprightEmission)}world.rod([x,1.16,-61],[x,1.16,-33],.13,BRIDGE_LIGHT.rim,BRIDGE_LIGHT.railEmission);for(let zz=-59;zz<-32;zz+=3.1)world.box(x,.85,zz,.18,1.3,.17,BRIDGE_LIGHT.accent,.12)}
 // Bridge identity upgrade: real triangular steel-lattice geometry along the same walkable span.
 const STEEL_BRIDGE=window.__steelBridgeContract;
@@ -894,7 +910,7 @@ const gate={x:0,z:-35};world.rod([-2.6,.1,-33],[-2.6,5.3,-33],.21,'#f5be5f',.9);
 const starPts=[{x:0,z:15,y:1.5},{x:-4,z:2,y:1.5},{x:4,z:-14,y:1.5},{x:1,z:-29,y:1.5},{x:17,z:3,y:6.7},{x:-3,z:36,y:1.5},{x:11,z:11,y:3.7}];for(const s of starPts)pickups.push({...s,taken:false});
 // storyboard-city-v1: far skyline across the rivers, gold-lit river bridges, water reflections, Point plume.
 const CINE=window.__steelCinematicContract;let cinematicPieces=0;
-world.box(0,-.38,CINE.farRiver.z,176,.12,CINE.farRiver.depth,'#0b2943');world.box(0,-.62,CINE.farShore.z,176,.6,CINE.farShore.depth,'#0d1826');cinematicPieces+=2;
+addRiverSurface(world,0,CINE.farRiver.z,176,CINE.farRiver.depth);world.box(0,-.62,CINE.farShore.z,176,.6,CINE.farShore.depth,'#0d1826');cinematicPieces+=2;
 for(const t of CINE.farTowers){
  const a=t.x-t.w/2,b=t.x+t.w/2,f=t.z+t.d/2+.06,l=t.z-t.d*.36,r=t.z+t.d*.36;
  world.box(t.x,t.base+t.h/2,t.z,t.w,t.h,t.d,t.body);cinematicPieces++;
@@ -915,7 +931,7 @@ for(const br of CINE.riverBridges){
  cinematicPieces+=2+br.piers.length;
 }
 for(const [x,y,z] of CINE.bulbs){world.box(x,y,z,.2,.2,.2,'#ffd77a',1.75);cinematicPieces++}
-for(const s of CINE.reflections){world.box(s.x,-.282,s.z,s.w,.012,s.len,s.col,s.glow);cinematicPieces++}
+for(const s of CINE.reflections){world.box(s.x,-.110,s.z,s.w,.012,s.len,s.col,s.glow);cinematicPieces++}
 {const F=CINE.fountain;world.disc(F.x,.27,F.z,F.basin,'#2c8fb3',.62);world.rod([F.x,.3,F.z],[F.x,F.top,F.z],.34,'#d9f8ff',1.35);world.pyramid(F.x,F.top-.4,F.z,.9,1.6,.9,'#eafcff',1.4);cinematicPieces+=3;
  for(let j=0;j<F.jets;j++){const a=j/F.jets*Math.PI*2,c=Math.cos(a),s=Math.sin(a),mid=[F.x+c*F.crown,F.crownY,F.z+s*F.crown];
   world.rod([F.x,F.top+.4,F.z],mid,.08,'#c9f6ff',1.2);world.rod(mid,[F.x+c*F.drop,F.dropY,F.z+s*F.drop],.06,'#a8ecff',1.0);cinematicPieces+=2}}
