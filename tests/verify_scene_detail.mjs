@@ -137,3 +137,19 @@ for(const [x,z] of castMaraAnchors){
 }
 assert.equal(html.split('near(0,27)').length-1,2,'preserve existing first-act interaction');
 console.log('Opening cast separation and mission reach verified');
+
+const lightStart=html.indexOf('function towerWindowEmission('),lightEnd=html.indexOf('function tower(',lightStart);
+assert.ok(lightStart>=0&&lightEnd>lightStart,'bounded tower window lighting must exist');
+const emission=new Function(html.slice(lightStart,lightEnd)+';return towerWindowEmission;')();
+assert.equal(emission(0),.075);
+assert.equal(emission(.23),.075);
+assert.equal(emission(.5),.24);
+assert.equal(emission(.77),.24);
+assert.equal(emission(1),.38);
+for(let i=0;i<=100;i++){assert.ok(emission(i/100)>=.075&&emission(i/100)<=.38);}
+const towerStart=html.indexOf('function tower('),towerEnd=html.indexOf('function ',towerStart+15);
+assert.ok(towerStart>=0&&towerEnd>towerStart);
+assert.ok(html.includes('const emission=towerWindowEmission(rand())'),'preserve one seeded brightness draw');
+assert.ok(html.includes('towerWindowEmission(((xx*17+yy*13)%23+23)%23/23)'),'back windows use deterministic variation');
+assert.ok(html.includes('if(emission>=.30)'),'bright windows retain interior silhouettes');
+console.log('Bounded varied window emission and deterministic seed usage verified');
