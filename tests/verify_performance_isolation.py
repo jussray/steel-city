@@ -13,16 +13,19 @@ with sync_playwright() as p:
     browser=p.chromium.launch(headless=False,executable_path=os.getenv("CHROMIUM_PATH") or None,args=["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
     try:
         for label,size in [("desktop",(1280,760)),("mobile",(390,844))]:
-            for mode in ("none","cull","cache","buffer","all"):
+            for mode in ("none","cull","cache","buffer","all","adaptive"):
                 page=browser.new_page(viewport={"width":size[0],"height":size[1]},device_scale_factor=1)
                 errors=[]
                 page.on("pageerror",lambda err:errors.append(str(err)))
                 page.route("**/assets/pittsburgh-night-skyline.jpg",lambda route:route.fulfill(path=str(ART),content_type="image/jpeg"))
                 page.route("https://steel-city.local/?perf=*",lambda route:route.fulfill(body=HTML,content_type="text/html"))
-                page.goto("https://steel-city.local/?perf="+mode,wait_until="domcontentloaded")
+                page.goto("https://steel-city.local/?perf="+("all&resolution=adaptive" if mode=="adaptive" else mode),wait_until="domcontentloaded")
                 page.wait_for_function("typeof window.__steelCityDebug==='function'",timeout=20000)
                 page.locator("#playMuted").click()
                 page.wait_for_function("window.__steelCityDebug().renderPerf?.drawCalls>0",timeout=20000)
+                if mode=="adaptive":
+                    page.wait_for_function("window.__steelCityDebug().renderPerf.resolutionScale<1 || window.__steelCityDebug().renderPerf.renderWidth>=innerWidth",timeout=20000)
+                    page.wait_for_timeout(5000)
                 samples=page.evaluate("""()=>new Promise((resolve,reject)=>{
                     let prev=null,first=null,handle;const gaps=[];
                     const timer=setTimeout(()=>{cancelAnimationFrame(handle);reject(Error('measurement timeout'))},30000);
@@ -35,8 +38,10 @@ with sync_playwright() as p:
                 d=page.evaluate("window.__steelCityDebug()")
                 assert d["webgl"] and not errors,(mode,d,errors)
                 flags=d["renderPerf"]
-                assert all(flags[k]==(mode in (k,"all")) for k in ("cull","cache","buffer")),flags
+                assert all(flags[k]==(mode in (k,"all","adaptive")) for k in ("cull","cache","buffer")),flags
                 assert len(samples)>=12 and all(math.isfinite(x) and x>0 for x in samples)
+                assert .65<=flags["resolutionScale"]<=1,flags
+                if mode!="adaptive": assert flags["resolutionScale"]==1,flags
                 if flags["cull"]: assert 0<flags["submittedVertices"]<=flags["totalVertices"],flags
                 if flags["cache"]: assert flags["cacheHits"]>0,flags
                 if flags["buffer"]: assert flags["bufferGrowths"]>0,flags

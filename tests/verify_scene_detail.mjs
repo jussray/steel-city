@@ -230,3 +230,20 @@ const grown=staging.write(Array(1025).fill(7));assert.equal(grown.grew,true);ass
 assert.equal(staging.write([]).data.length,0);
 assert.ok(html.includes('gl.bufferSubData(gl.ARRAY_BUFFER,0,stage.data)'));
 console.log('Dynamic buffer capacity reuse and exact upload range verified');
+
+assert.ok(perfSource.includes('function steelAdaptiveResolution('),'adaptive resolution controller required');
+const adaptiveFactory=new Function(perfSource+';return steelAdaptiveResolution;')();
+const adaptive=adaptiveFactory(true),fixed=adaptiveFactory(false);
+let stamp=0;
+for(let i=0;i<120;i++){stamp+=100;adaptive.observe(stamp,true);fixed.observe(stamp,true);}
+assert.ok(adaptive.scale()<1&&adaptive.scale()>=.65);
+assert.equal(fixed.scale(),1);
+for(let i=0;i<200;i++){stamp+=100;adaptive.observe(stamp,true);}
+assert.equal(adaptive.scale(),.65);
+const floor=adaptive.scale();adaptive.observe(stamp+100000,false);stamp+=100000;
+assert.equal(adaptive.observe(stamp,true),floor,'hidden/pause must not cause quality drop');
+for(let i=0;i<2500;i++){stamp+=16;adaptive.observe(stamp,true);}
+assert.equal(adaptive.scale(),1,'sustained recovery restores full resolution');
+assert.ok(html.includes('steelAdaptive.observe(ts,state.started&&!state.paused&&!document.hidden)'));
+assert.ok(html.includes("get('resolution')==='adaptive'"));
+console.log('Opt-in adaptive resolution bounds, hysteresis, and pause recovery verified');
