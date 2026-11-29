@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const start=html.indexOf('function tree(x,z){'),end=html.indexOf('\nfor(let z=-30;',start);
+const cs=html.indexOf('function vehicle(x,z,color){'),ce=html.indexOf('\nfor(const v of',cs);
+assert.ok(start>=0&&end>start&&cs>=0&&ce>cs);
+const calls=[];const world=Object.fromEntries(['rod','pyramid','box','ellipsoid','quad'].map(k=>[k,(...a)=>calls.push([k,...a])]));let randomCalls=0;const R=(a,b)=>{randomCalls++;return(a+b)/2;};
+new Function('world','R',html.slice(start,end)+'\n'+html.slice(cs,ce)+'\ntree(2,3);vehicle(5,6,"#112233");')(world,R);
+assert.equal(randomCalls,6,'tree must preserve seeded random stream');
+assert.equal(calls.filter(x=>x[0]==='ellipsoid').length,14,'rounded tree canopy and vehicle wheels');
+assert.equal(calls.filter(x=>x[0]==='quad').length,5,'tapered car cabin faces');
+console.log('Scene geometry contract verified');
