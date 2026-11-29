@@ -107,9 +107,14 @@ def run(browser, mode):
 
     # 3. Steel Star close-up: approach the star at z=15 without collecting it.
     hold("KeyD", "window.__steelCityDebug().x > -0.2")
-    hold("KeyW", "window.__steelCityDebug().z < 19.2")
+    # A software frame may advance up to 0.5 s (3.5 units at walking speed).
+    # Stop far enough outside the 1.75-unit collection radius even at that bound.
+    # Keep the original zero-collection and gold-pixel assertions.
+    hold("KeyW", "window.__steelCityDebug().z < 22.0")
     page.wait_for_timeout(400)
-    assert dbg()["stars"] == 0, "close-up must not collect the star"
+    star_state = dbg()
+    assert star_state["stars"] == 0 and star_state["z"] > 16.75, ("close-up must not collect the star", mode, star_state)
+    assert star_state["z"] < 22.1, ("star camera must reach the approach", mode, star_state)
     shot("star")
     metrics["star"] = gold_ratio(page, {"x": 340, "y": 60, "width": 600, "height": 500})
     assert metrics["star"]["gold"] > 0.01, (mode, "Steel Star is not reading as bright gold", metrics)
