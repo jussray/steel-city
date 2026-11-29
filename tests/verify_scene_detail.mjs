@@ -153,3 +153,22 @@ assert.ok(html.includes('const emission=towerWindowEmission(rand())'),'preserve 
 assert.ok(html.includes('towerWindowEmission(((xx*17+yy*13)%23+23)%23/23)'),'back windows use deterministic variation');
 assert.ok(html.includes('if(emission>=.30)'),'bright windows retain interior silhouettes');
 console.log('Bounded varied window emission and deterministic seed usage verified');
+
+const plateStart=html.indexOf('function addBeveledArmorPlate('),plateEnd=html.indexOf('function renderArmorFinish(',plateStart);
+assert.ok(plateStart>=0&&plateEnd>plateStart,'actual bevel plate builder must exist');
+const plate=new Function(html.slice(plateStart,plateEnd)+';return addBeveledArmorPlate;')();
+const armorPlate=new Mesh();plate(armorPlate,1,2,3,.35,.27,.2,'#33507a',.1);
+assert.equal(armorPlate.v.length,1920,'bounded closed plate geometry');
+let planar=0,angled=0;
+for(let i=0;i<armorPlate.v.length;i+=10){
+ const [x,y,z,nx,ny,nz]=armorPlate.v.slice(i,i+6);
+ assert.ok(armorPlate.v.slice(i,i+10).every(Number.isFinite));
+ assert.ok(Math.abs(x-1)<=.350001&&Math.abs(y-2)<=.270001&&Math.abs(z-3)<=.200001);
+ assert.ok((x-1)*nx+(y-2)*ny+(z-3)*nz>0,'outward plate winding');
+ assert.ok(Math.abs(Math.hypot(nx,ny,nz)-1)<1e-6,'unit plate normal');
+ if([nx,ny,nz].filter(v=>Math.abs(v)>.01).length===1)planar++;else angled++;
+}
+assert.ok(planar>40&&angled>40,'flat panels and chamfered edges');
+assert.ok(html.includes('plate(side*.59,1.99,.01,')&&html.includes('plate(0,1.68,-.271,'));
+assert.ok(html.includes('plate(side*.23,.33+limb.stepY,-.12+limb.stepZ,'));
+console.log('Faceted armor panels, normal winding, and gait binding verified');

@@ -1213,10 +1213,19 @@ if(sky.active){
 }
 }
 // Rounded armor is built as real directional-lit geometry, not a pasted character illustration.
+function addBeveledArmorPlate(mesh,x,y,z,rx,ry,rz,col,glow=0){
+ // Chamfered octagonal armor with broad planar faces and angled edge highlights.
+ const outline=[[-.68,-1],[.68,-1],[1,-.68],[1,.68],[.68,1],[-.68,1],[-1,.68],[-1,-.68]];
+ const levels=[[-1,.70],[-.70,1],[.64,1],[1,.78]];
+ const rings=levels.map(([h,k])=>outline.map(([a,b])=>[x+a*rx*k,y+h*ry,z+b*rz*k]));
+ for(let j=0;j<3;j++)for(let i=0;i<8;i++){const n=(i+1)%8;mesh.quad(rings[j][i],rings[j+1][i],rings[j+1][n],rings[j][n],col,glow);}
+ for(let i=0;i<8;i++){const n=(i+1)%8;mesh.tri([x,y-ry,z],rings[0][i],rings[0][n],col,glow);mesh.tri([x,y+ry,z],rings[3][n],rings[3][i],col,glow);}
+}
 function renderArmorFinish(m){
  const ang=state.heading,cs=Math.cos(ang),sn=Math.sin(ang),p=state.pos,pose=steelHeroPose(state.gaitPhase,state.moveBlend,sky.active,state.t);
  function append(B){for(let i=0;i<B.v.length;i+=10){const lx=B.v[i],ly=B.v[i+1],lz=B.v[i+2],nx=B.v[i+3],ny=B.v[i+4],nz=B.v[i+5];m.v.push(p.x+lx*cs+lz*sn,p.y+pose.bob+ly,p.z-lx*sn+lz*cs,nx*cs+nz*sn,ny,-nx*sn+nz*cs,...B.v.slice(i+6,i+10))}}
  function shell(x,y,z,rx,ry,rz,col,glow=0,seg=8,rings=4){const B=new Mesh();B.ellipsoid(x,y,z,rx,ry,rz,col,glow,seg,rings);append(B)}
+ function plate(x,y,z,rx,ry,rz,col,glow=0){const B=new Mesh();addBeveledArmorPlate(B,x,y,z,rx,ry,rz,col,glow);append(B)}
  function fabric(a,b,c,d,col){const B=new Mesh();B.quad(a,b,c,d,col,.04);append(B)}
  // Sculptural shoulders, curved helmet and layered metal sternum.
  // Dark skin tone, short dark curly hair and trimmed beard (storyboard hero), plus hood collar.
@@ -1235,22 +1244,22 @@ function renderArmorFinish(m){
  for(const side of [-1,1])shell(side*.265,2.36,.02,.05,.08,.06,'#5a3826',0,6,3);
  shell(0,2.1,.17,.31,.13,.19,'#1e2f52');
  shell(0,1.57,-.05,.46,.54,.265,'#22365a');
- shell(0,1.68,-.271,.36,.37,.105,'#2a4472',.04,10,5);
+ plate(0,1.68,-.271,.36,.37,.105,'#2a4472',.04);
  // Shaped overlapping back plates frame the luminous five-point badge.
  for(const side of [-1,1]){
-  shell(side*.23,1.83,.235,.20,.22,.080,'#304a70',.03,8,4);
+  plate(side*.23,1.83,.235,.20,.22,.080,'#304a70',.03);
   shell(side*.17,1.31,-.242,.14,.13,.065,'#273c60',.02,6,3);
  }
  // Rounded torso and layered shoulder pauldrons replace the box-shaped silhouette.
  shell(0,1.91,.13,.40,.18,.30,'#172b49',.02,12,5);
  for(const side of [-1,1]){
-  shell(side*.59,1.99,.01,.33,.26,.31,'#33507a',.10,8,5);
-  shell(side*.60,2.01,.01,.31,.035,.305,'#bc9752',.23,8,3);
+  plate(side*.59,1.99,.01,.30,.23,.29,'#33507a',.10);
+  plate(side*.60,2.01,.01,.305,.035,.295,'#bc9752',.23);
   const limb=pose.limb(side);
   shell(side*.63,1.45+limb.armY,.08+limb.armZ,.18,.38,.19,'#22375a');
   shell(side*.63,1.02+limb.armY,.06+limb.armZ,.18,.17,.17,'#101a2d');
   shell(side*.22,.79+limb.stepY,.03+limb.stepZ,.22,.43,.25,'#203457');
-  shell(side*.23,.33+limb.stepY,-.12+limb.stepZ,.24,.19,.31,'#9a773d',.22);
+  plate(side*.23,.33+limb.stepY,-.12+limb.stepZ,.23,.19,.30,'#9a773d',.22);
   shell(side*.23,.23+limb.stepY,-.23+limb.stepZ,.22,.09,.31,'#0e1625');
  }
  // Segmented back cape follows the character and billows slightly with movement.
