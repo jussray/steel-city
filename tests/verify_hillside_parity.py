@@ -105,18 +105,19 @@ def inspect(browser, label, width, height, force_fallback):
             finally:
                 page.keyboard.up(key)
 
-        page.keyboard.down("ShiftLeft")
         try:
+            # Walk at the two precision viewpoints; a bounded slow frame can
+            # advance 3.5 units walking versus 6 while sprinting.
             # Capture the existing real-input route at two distinct viewpoints.
             # These frames are WebGL/fallback captures, not the approved key art.
-            drive("KeyW", "window.__steelCityDebug().z < -26", 90000)
+            drive("KeyW", "window.__steelCityDebug().z < -26.5", 90000)
             bridge_entrance = page.evaluate("window.__steelCityDebug()")
             assert -31.5 < bridge_entrance["z"] < -26, (mode, bridge_entrance)
             assert abs(bridge_entrance["x"]) < 1.5, (mode, bridge_entrance)
             entrance_image = PROOF / f"bridge-entrance-desktop-{mode}.png"
             page.screenshot(path=str(entrance_image))
 
-            drive("KeyW", "window.__steelCityDebug().z < -45", 90000)
+            drive("KeyW", "window.__steelCityDebug().z < -45.5", 90000)
             bridge_midspan = page.evaluate("window.__steelCityDebug()")
             assert -51 < bridge_midspan["z"] < -45, (mode, bridge_midspan)
             assert abs(bridge_midspan["x"]) < 1.5, (mode, bridge_midspan)
@@ -137,6 +138,7 @@ def inspect(browser, label, width, height, force_fallback):
                     mode, "bridge deck clipped or covered by river", deck_rgb)
 
 
+            page.keyboard.down("ShiftLeft")
             drive("KeyW", "window.__steelCityDebug().z < -65", 90000)
             crossed = page.evaluate("window.__steelCityDebug()")
             assert "MOUNT WASHINGTON" in page.locator("#place").inner_text(), (
