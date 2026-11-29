@@ -17,6 +17,19 @@ assert "cinematic-geometry-v3" in GAME, "Cinematic geometry revision missing"
 assert "function renderArmorFinish(m)" in GAME, "Rounded 3D armor geometry missing"
 assert "uniform float uStaticScene;" in GAME, "World-only material shader gate missing"
 
+def summarize_frame_intervals(intervals):
+    # Real wall-clock rAF intervals, not the game's bounded simulation delta.
+    import math
+    assert len(intervals) >= 2 and all(math.isfinite(v) and v > 0 for v in intervals), intervals
+    ordered = sorted(intervals)
+    return {"samples": len(intervals), "elapsedMs": round(sum(intervals), 3),
+            "meanFps": round(1000 * len(intervals) / sum(intervals), 3),
+            "p95FrameMs": round(ordered[math.ceil(.95 * len(ordered)) - 1], 3),
+            "maxFrameMs": round(ordered[-1], 3)}
+
+# Deterministic arithmetic fixture; keep measurement separate from the graphics assertions.
+assert summarize_frame_intervals([20.0]*19+[100.0]) == {"samples":20,"elapsedMs":480.0,"meanFps":41.667,"p95FrameMs":20.0,"maxFrameMs":100.0}
+
 proof = ROOT / "proof" / "steel-city"
 proof.mkdir(parents=True, exist_ok=True)
 checks = []
@@ -98,6 +111,25 @@ with sync_playwright() as p:
             assert released["motionBlend"] < moved["motionBlend"] - 0.2, "Gait did not return to idle on release"
             page.wait_for_timeout(150)
             page.screenshot(path=str(proof / f"webgl-{label}.png"))
+            # Warm-up completed by the movement/idle checks. Observe active
+            # animation-frame delivery; no gl.finish(), artificial FPS target,
+            # simulation clock substitution or hardware-performance claim.
+            samples = page.evaluate("""() => new Promise((resolve,reject)=>{
+                const gaps=[];let previous=null,first=null,handle;
+                const timer=setTimeout(()=>{cancelAnimationFrame(handle);reject(new Error('frame timing deadline exceeded'));},30000);
+                function sample(t){
+                    if(document.hidden){clearTimeout(timer);reject(new Error('hidden page cannot measure frames'));return;}
+                    if(first===null)first=t;
+                    if(previous!==null)gaps.push(t-previous);
+                    previous=t;
+                    if(gaps.length>=12 && t-first>=3000){clearTimeout(timer);resolve(gaps);return;}
+                    handle=requestAnimationFrame(sample);
+                }
+                handle=requestAnimationFrame(sample);
+            })""")
+            frameTiming = summarize_frame_intervals(samples)
+            frameTiming.update({"method": "requestAnimationFrame intervals", "scope": "software renderer, idle gameplay", "physicalGpuVerified": False})
+
             assert not errors, (label, errors)
             checks.append({"viewport": label, "webgl": True,
                            "graphicsRevision": before["graphicsRevision"],
@@ -110,7 +142,7 @@ with sync_playwright() as p:
                            "bridgeLightingRevision": before["bridgeLightingRevision"],
                            "bridgePortalMasonry": before["bridgePortalMasonry"],
                            "cinematicRevision": before["cinematicRevision"],
-                           "GL": info, "browserErrors": errors})
+                           "GL": info, "frameTiming": frameTiming, "browserErrors": errors})
             page.close()
     finally:
         browser.close()
