@@ -206,3 +206,17 @@ assert.ok(steelBatchVisible(batches[1],steelFrustumPlanes(identity,shifted)));
 assert.ok(!steelBatchVisible(batches[0],steelFrustumPlanes(identity,shifted)));
 assert.ok(html.includes('drawBuffer(sbuf,worldBuf.length/10,ranges)'));
 console.log('Conservative static visibility and draw ordering verified');
+
+assert.ok(perfSource.includes('function steelPrimitiveCache('),'primitive cache required');
+const makeCache=new Function(perfSource+';return steelPrimitiveCache;')();
+const cache=makeCache(2);let builds=0;
+const a0=cache.get('one',()=>({n:++builds})),a1=cache.get('one',()=>({n:++builds}));
+assert.equal(a0.hit,false);assert.equal(a1.hit,true);assert.equal(a0.mesh,a1.mesh);assert.equal(builds,1);
+cache.get('two',()=>({n:++builds}));cache.get('three',()=>({n:++builds}));assert.equal(cache.size(),2);
+assert.equal(cache.get('one',()=>({n:++builds}),false).hit,false);
+const direct=new Mesh(),origin=new Mesh();
+direct.ellipsoid(1,2,3,.27,.31,.28,'#5a3826',0,12,6);origin.ellipsoid(0,0,0,.27,.31,.28,'#5a3826',0,12,6);
+assert.equal(direct.v.length,origin.v.length);
+for(let i=0;i<direct.v.length;i++)assert.ok(Math.abs(direct.v[i]-(origin.v[i]+(i%10===0?1:i%10===1?2:i%10===2?3:0)))<1e-9,'cached primitive translation preserves vertices/normals');
+assert.ok(html.includes('append(item.mesh,x,y,z)'));
+console.log('Bounded armor primitive reuse and geometry equivalence verified');

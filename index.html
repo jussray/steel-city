@@ -1022,11 +1022,20 @@ function steelVisibleRanges(batches,planes){
  }
  return ranges;
 }
+function steelPrimitiveCache(limit=64){
+ const items=new Map();
+ return {get(key,build,enabled=true){
+  if(!enabled)return {mesh:build(),hit:false};
+  if(items.has(key))return {mesh:items.get(key),hit:true};
+  const mesh=build();if(items.size<limit)items.set(key,mesh);
+  return {mesh,hit:false};
+ },size:()=>items.size};
+}
 // END steel render optimization helpers
 const steelPerfMode=new URLSearchParams(location.search).get('perf')||'all';
 const steelPerf={cull:steelPerfMode==='all'||steelPerfMode==='cull',cache:steelPerfMode==='all'||steelPerfMode==='cache',buffer:steelPerfMode==='all'||steelPerfMode==='buffer',submittedVertices:0,drawCalls:0,cacheHits:0,cacheMisses:0,bufferGrowths:0};
 const sbuf=gl.createBuffer(),dbuf=gl.createBuffer();function upload(buf,a,usage){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,a,usage)}let worldBuf=new Float32Array(world.v);upload(sbuf,worldBuf,gl.STATIC_DRAW);
-const staticBatches=buildStaticBatches(worldBuf);
+const staticBatches=buildStaticBatches(worldBuf),armorPrimitiveCache=steelPrimitiveCache(64);
 function drawBuffer(buf,n,ranges=null){gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let [attr,offset,len] of [[loc.p,0,3],[loc.n,12,3],[loc.c,24,3],[loc.e,36,1]]){gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,len,gl.FLOAT,false,40,offset)}if(ranges){for(const r of ranges)gl.drawArrays(gl.TRIANGLES,r.first,r.count)}else gl.drawArrays(gl.TRIANGLES,0,n)}
 const state={started:false,paused:false,finished:false,t:0,stars:0,pos:{x:0,y:0,z:27},vel:0,heading:0,yaw:0,pitch:.22,cam:[0,8,40],keys:new Set(),touch:new Set(),ground:true,sound:false,moveBlend:0,gaitPhase:0};let audioCtx,loopId;
 
@@ -1272,9 +1281,9 @@ function addBeveledArmorPlate(mesh,x,y,z,rx,ry,rz,col,glow=0){
 }
 function renderArmorFinish(m){
  const ang=state.heading,cs=Math.cos(ang),sn=Math.sin(ang),p=state.pos,pose=steelHeroPose(state.gaitPhase,state.moveBlend,sky.active,state.t);
- function append(B){for(let i=0;i<B.v.length;i+=10){const lx=B.v[i],ly=B.v[i+1],lz=B.v[i+2],nx=B.v[i+3],ny=B.v[i+4],nz=B.v[i+5];m.v.push(p.x+lx*cs+lz*sn,p.y+pose.bob+ly,p.z-lx*sn+lz*cs,nx*cs+nz*sn,ny,-nx*sn+nz*cs,...B.v.slice(i+6,i+10))}}
- function shell(x,y,z,rx,ry,rz,col,glow=0,seg=8,rings=4){const B=new Mesh();B.ellipsoid(x,y,z,rx,ry,rz,col,glow,seg,rings);append(B)}
- function plate(x,y,z,rx,ry,rz,col,glow=0){const B=new Mesh();addBeveledArmorPlate(B,x,y,z,rx,ry,rz,col,glow);append(B)}
+ function append(B,x=0,y=0,z=0){for(let i=0;i<B.v.length;i+=10){const lx=B.v[i]+x,ly=B.v[i+1]+y,lz=B.v[i+2]+z,nx=B.v[i+3],ny=B.v[i+4],nz=B.v[i+5];m.v.push(p.x+lx*cs+lz*sn,p.y+pose.bob+ly,p.z-lx*sn+lz*cs,nx*cs+nz*sn,ny,-nx*sn+nz*cs,B.v[i+6],B.v[i+7],B.v[i+8],B.v[i+9])}}
+ function shell(x,y,z,rx,ry,rz,col,glow=0,seg=8,rings=4){if(!steelPerf.cache){const B=new Mesh();B.ellipsoid(x,y,z,rx,ry,rz,col,glow,seg,rings);append(B);return}const item=armorPrimitiveCache.get(['shell',rx,ry,rz,col,glow,seg,rings].join('|'),()=>{const B=new Mesh();B.ellipsoid(0,0,0,rx,ry,rz,col,glow,seg,rings);return B});steelPerf[item.hit?'cacheHits':'cacheMisses']++;append(item.mesh,x,y,z)}
+ function plate(x,y,z,rx,ry,rz,col,glow=0){if(!steelPerf.cache){const B=new Mesh();addBeveledArmorPlate(B,x,y,z,rx,ry,rz,col,glow);append(B);return}const item=armorPrimitiveCache.get(['plate',rx,ry,rz,col,glow].join('|'),()=>{const B=new Mesh();addBeveledArmorPlate(B,0,0,0,rx,ry,rz,col,glow);return B});steelPerf[item.hit?'cacheHits':'cacheMisses']++;append(item.mesh,x,y,z)}
  function fabric(a,b,c,d,col){const B=new Mesh();B.quad(a,b,c,d,col,.04);append(B)}
  // Sculptural shoulders, curved helmet and layered metal sternum.
  // Dark skin tone, short dark curly hair and trimmed beard (storyboard hero), plus hood collar.
