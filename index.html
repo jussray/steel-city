@@ -814,7 +814,18 @@ function addFacadeFinish(mesh,x,z,w,d,h,spacing){
  }
  return count;
 }
-function tower(x,z,w,d,h,base,win,spacing=2.0){world.box(x,h/2,z,w,h,d,base);buildings.push({x,z,w,d,h});for(let yy=2;yy<h-1;yy+=spacing){for(let xx=-w/2+1;xx<w/2-.5;xx+=1.45){if(rand()>.18){let cc=rand()>.3?win:'#475c79';world.box(x+xx,yy,z+d/2+.025,.63,.42,.05,cc,rand()>.23?.65:.15);world.box(x+xx,yy,z-d/2-.025,.63,.42,.05,cc,.5)}}for(let zz=-d/2+1;zz<d/2-.5;zz+=1.7){if(rand()>.29)world.box(x+w/2+.025,yy,z+zz,.05,.45,.7,win,.5);if(rand()>.29)world.box(x-w/2-.025,yy,z+zz,.05,.45,.7,win,.5)}}world.box(x,h+.15,z,w+.16,.25,d+.16,'#869398',.12);
+function addWindowDetail(mesh,x,y,z,side,emission){
+ // Thin window mullions and an illuminated interior silhouette, not a navigable room.
+ const face=z+side*.058;
+ mesh.box(x,y,face,.028,.42,.025,'#243142');
+ mesh.box(x,y-.195,face,.63,.032,.025,'#6b7380',.05);
+ if(emission>.4){
+  mesh.box(x-.14,y-.11,z+side*.081,.12,.12,.018,'#66594e',.10);
+  return 3;
+ }
+ return 2;
+}
+function tower(x,z,w,d,h,base,win,spacing=2.0){world.box(x,h/2,z,w,h,d,base);buildings.push({x,z,w,d,h});for(let yy=2;yy<h-1;yy+=spacing){for(let xx=-w/2+1;xx<w/2-.5;xx+=1.45){if(rand()>.18){let cc=rand()>.3?win:'#475c79';const emission=rand()>.23?.65:.15;world.box(x+xx,yy,z+d/2+.025,.63,.42,.05,cc,emission);world.box(x+xx,yy,z-d/2-.025,.63,.42,.05,cc,.5);if(yy<9){addWindowDetail(world,x+xx,yy,z+d/2,1,emission);addWindowDetail(world,x+xx,yy,z-d/2,-1,.5)}}}for(let zz=-d/2+1;zz<d/2-.5;zz+=1.7){if(rand()>.29)world.box(x+w/2+.025,yy,z+zz,.05,.45,.7,win,.5);if(rand()>.29)world.box(x-w/2-.025,yy,z+zz,.05,.45,.7,win,.5)}}world.box(x,h+.15,z,w+.16,.25,d+.16,'#869398',.12);
  // Architectural silhouette: stepped masonry, recessed facade columns and shop-level awnings.
  const masonry=h<22,accent=masonry?'#ad9472':'#8e9ead';
  for(const sx of [-1,1]){
