@@ -188,3 +188,21 @@ for(const [guard,first,last] of [
 }
 assert.ok(fragment.includes('float fog=smoothstep(49.0,151.0,distance(vPos,uCam))'),'fog preserved');
 console.log('Zero-contribution material branches gated without removing effects');
+
+const perfStart=html.indexOf('// BEGIN steel render optimization helpers'),perfEnd=html.indexOf('// END steel render optimization helpers',perfStart);
+assert.ok(perfStart>=0&&perfEnd>perfStart,'static culling helpers required');
+const perfSource=html.slice(perfStart,perfEnd);
+const {buildStaticBatches,steelFrustumPlanes,steelBatchVisible,steelVisibleRanges}=new Function(perfSource+';return {buildStaticBatches,steelFrustumPlanes,steelBatchVisible,steelVisibleRanges};')();
+const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],planes=steelFrustumPlanes(identity,identity);
+const tri=(x,y,z)=>[x,y,z,0,1,0,1,1,1,0,x+.1,y,z,0,1,0,1,1,1,0,x,y+.1,z,0,1,0,1,1,1,0];
+const batches=buildStaticBatches([...tri(0,0,0),...tri(4,0,0),...tri(.1,0,0),...tri(0,.1,0)],3);
+assert.equal(batches.length,4);
+assert.equal(batches.reduce((n,b)=>n+b.count,0),12);
+assert.ok(steelBatchVisible(batches[0],planes));assert.ok(!steelBatchVisible(batches[1],planes));
+assert.equal(JSON.stringify(steelVisibleRanges(batches,planes)),JSON.stringify([{first:0,count:3},{first:6,count:6}]));
+assert.ok(steelBatchVisible(buildStaticBatches(tri(1.05,0,0),3)[0],planes),'wind padding avoids edge pop');
+const shifted=identity.slice();shifted[12]=-4;
+assert.ok(steelBatchVisible(batches[1],steelFrustumPlanes(identity,shifted)));
+assert.ok(!steelBatchVisible(batches[0],steelFrustumPlanes(identity,shifted)));
+assert.ok(html.includes('drawBuffer(sbuf,worldBuf.length/10,ranges)'));
+console.log('Conservative static visibility and draw ordering verified');

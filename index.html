@@ -988,8 +988,46 @@ function selectLocalGlow(p,started,collected,pickupList,shots,time){
  };
 }
 
+// BEGIN steel render optimization helpers
+function buildStaticBatches(data,batchVertices=768){
+ const batches=[],count=data.length/10;
+ for(let first=0;first<count;first+=batchVertices){
+  const n=Math.min(batchVertices,count-first),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(let i=first*10;i<(first+n)*10;i+=10)for(let a=0;a<3;a++){min[a]=Math.min(min[a],data[i+a]);max[a]=Math.max(max[a],data[i+a]);}
+  // Wind-displaced foliage can move at most .075/.045 world units.
+  for(let a=0;a<3;a++){min[a]-=.12;max[a]+=.12;}
+  batches.push({first,count:n,min,max});
+ }
+ return batches;
+}
+function steelFrustumPlanes(proj,view){
+ const m=new Array(16).fill(0);
+ for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)m[c*4+r]+=proj[k*4+r]*view[c*4+k];
+ const planes=[];
+ for(let axis=0;axis<3;axis++)for(const sign of [-1,1])planes.push([m[3]+sign*m[axis],m[7]+sign*m[4+axis],m[11]+sign*m[8+axis],m[15]+sign*m[12+axis]]);
+ return planes;
+}
+function steelBatchVisible(batch,planes){
+ for(const p of planes){
+  const x=p[0]>=0?batch.max[0]:batch.min[0],y=p[1]>=0?batch.max[1]:batch.min[1],z=p[2]>=0?batch.max[2]:batch.min[2];
+  if(p[0]*x+p[1]*y+p[2]*z+p[3]<-1e-5)return false;
+ }
+ return true;
+}
+function steelVisibleRanges(batches,planes){
+ const ranges=[];
+ for(const batch of batches)if(steelBatchVisible(batch,planes)){
+  const prev=ranges[ranges.length-1];
+  if(prev&&prev.first+prev.count===batch.first)prev.count+=batch.count;else ranges.push({first:batch.first,count:batch.count});
+ }
+ return ranges;
+}
+// END steel render optimization helpers
+const steelPerfMode=new URLSearchParams(location.search).get('perf')||'all';
+const steelPerf={cull:steelPerfMode==='all'||steelPerfMode==='cull',cache:steelPerfMode==='all'||steelPerfMode==='cache',buffer:steelPerfMode==='all'||steelPerfMode==='buffer',submittedVertices:0,drawCalls:0,cacheHits:0,cacheMisses:0,bufferGrowths:0};
 const sbuf=gl.createBuffer(),dbuf=gl.createBuffer();function upload(buf,a,usage){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,a,usage)}let worldBuf=new Float32Array(world.v);upload(sbuf,worldBuf,gl.STATIC_DRAW);
-function drawBuffer(buf,n){gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let [attr,offset,len] of [[loc.p,0,3],[loc.n,12,3],[loc.c,24,3],[loc.e,36,1]]){gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,len,gl.FLOAT,false,40,offset)}gl.drawArrays(gl.TRIANGLES,0,n)}
+const staticBatches=buildStaticBatches(worldBuf);
+function drawBuffer(buf,n,ranges=null){gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let [attr,offset,len] of [[loc.p,0,3],[loc.n,12,3],[loc.c,24,3],[loc.e,36,1]]){gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,len,gl.FLOAT,false,40,offset)}if(ranges){for(const r of ranges)gl.drawArrays(gl.TRIANGLES,r.first,r.count)}else gl.drawArrays(gl.TRIANGLES,0,n)}
 const state={started:false,paused:false,finished:false,t:0,stars:0,pos:{x:0,y:0,z:27},vel:0,heading:0,yaw:0,pitch:.22,cam:[0,8,40],keys:new Set(),touch:new Set(),ground:true,sound:false,moveBlend:0,gaitPhase:0};let audioCtx,loopId;
 
 const sky={active:false,hp:100,kills:0,shots:[],enemyShots:[],bursts:[],cooldown:0,invincible:0,combatTick:0,plasmaTimer:1.1,enemies:[
@@ -1376,8 +1414,8 @@ function createSteelBloom(){
  return {stats,apply};
 }
 const steelBloom=createSteelBloom();
-const simulationClock=window.__steelSimulationClock();document.addEventListener('visibilitychange',()=>simulationClock.reset());function loop(ts){resize();const dt=simulationClock.advance(ts,tick,document.hidden);let p=state.pos,cf=cineFrame(p,dt),ey=cf.eye;for(let i=0;i<3;i++)state.cam[i]+=(ey[i]-state.cam[i])*cf.k;gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.026,.038,.080,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(loc.proj,false,perspective(cf.fov,canvas.width/canvas.height,.1,220));gl.uniformMatrix4fv(loc.view,false,look(state.cam,cf.target));gl.uniform3fv(loc.cam,new Float32Array(state.cam));gl.uniform2f(locRes,canvas.width,canvas.height);gl.uniform1f(loc.time,state.t);gl.uniform1f(loc.windTime,state.t);const glow=selectLocalGlow(p,state.started,state.stars,pickups,sky.shots,state.t);gl.uniform4fv(locGoldGlow,glow.gold);gl.uniform4fv(locCyanGlow,glow.cyan);gl.uniform4fv(loc.contactShadow,sceneContactShadow(p.x,p.y,p.z,yGround(p.x,p.z),state.started));gl.uniform1f(loc.staticScene,1);drawBuffer(sbuf,worldBuf.length/10);renderDynamic();gl.uniform1f(loc.staticScene,0);drawBuffer(dbuf,dynamic.v.length/10);if(state.started&&steelBloom)steelBloom.apply();map();requestAnimationFrame(loop)}resize();state.cam=[0,10,40];requestAnimationFrame(loop);
-window.__steelCityDebug=()=>({castRevision:CAST_REVISION,heroShapeRevision:HERO_SHAPE_REVISION,castStats:{...castStats},marketClock:{...MARKET_CLOCK},graphicsRevision:'cinematic-geometry-v3',lightingRevision:'rain-slick-neon-v2',materialRevision:'masonry-glass-puddles-v1',neighborhoodDetail:'mount-washington-homes-v2',bridgeDetail:STEEL_BRIDGE.revision,bridgeTrussSegments,bridgeFinishRevision:STEEL_BRIDGE.finish.revision,bridgeFinishPieces,bridgeLightingRevision:BRIDGE_LIGHT.revision,bridgePortalMasonry,hillsideWalkMinZ:STEEL_HILL.ACCESS.groundMinZ,hillsideHomeCount:hillsideHomes.length,hillsideSolidCount:buildings.filter(b=>b.kind==='hillside-home').length,hillsideHomeFootprints:buildings.filter(b=>b.kind==='hillside-home').map(b=>({x:b.x,z:b.z,w:b.w,d:b.d,h:b.h,baseY:b.baseY})),campaignStage:sagaStage,campaignComplete:sagaCompleted,campaignBeacon:sagaBeacon,campaignCrewAlive:sagaFoes.filter(x=>x.hp>0).length,campaignJackalHp:sagaJackal.hp,campaignQueenHp:sagaQueen.hp,started:state.started,x:+state.pos.x.toFixed(2),y:+state.pos.y.toFixed(2),z:+state.pos.z.toFixed(2),stars:state.stars,total:pickups.length,worldTriangles:worldBuf.length/30,webgl:true,freeRoam:true,motionBlend:+state.moveBlend.toFixed(3),gaitPhase:+state.gaitPhase.toFixed(3),sound:state.sound,finished:state.finished,cameraYaw:state.yaw,cameraPitch:state.pitch,lookActive:!!window.__steelLook?.active,joystickX:+(window.__steelJoystick?.x||0).toFixed(3),joystickY:+(window.__steelJoystick?.y||0).toFixed(3),skyMode:sky.active,health:sky.hp,bugsDefeated:sky.kills,bugsAlive:sky.enemies.filter(e=>!e.dead).length,shots:sky.shots.length,enemyShots:sky.enemyShots.length});
+const simulationClock=window.__steelSimulationClock();document.addEventListener('visibilitychange',()=>simulationClock.reset());function loop(ts){resize();const dt=simulationClock.advance(ts,tick,document.hidden);let p=state.pos,cf=cineFrame(p,dt),ey=cf.eye;for(let i=0;i<3;i++)state.cam[i]+=(ey[i]-state.cam[i])*cf.k;gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.026,.038,.080,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const projection=perspective(cf.fov,canvas.width/canvas.height,.1,220),view=look(state.cam,cf.target);gl.uniformMatrix4fv(loc.proj,false,projection);gl.uniformMatrix4fv(loc.view,false,view);gl.uniform3fv(loc.cam,new Float32Array(state.cam));gl.uniform2f(locRes,canvas.width,canvas.height);gl.uniform1f(loc.time,state.t);gl.uniform1f(loc.windTime,state.t);const glow=selectLocalGlow(p,state.started,state.stars,pickups,sky.shots,state.t);gl.uniform4fv(locGoldGlow,glow.gold);gl.uniform4fv(locCyanGlow,glow.cyan);gl.uniform4fv(loc.contactShadow,sceneContactShadow(p.x,p.y,p.z,yGround(p.x,p.z),state.started));gl.uniform1f(loc.staticScene,1);const ranges=steelPerf.cull?steelVisibleRanges(staticBatches,steelFrustumPlanes(projection,view)):null;steelPerf.submittedVertices=ranges?ranges.reduce((n,r)=>n+r.count,0):worldBuf.length/10;steelPerf.drawCalls=ranges?ranges.length:1;drawBuffer(sbuf,worldBuf.length/10,ranges);renderDynamic();gl.uniform1f(loc.staticScene,0);drawBuffer(dbuf,dynamic.v.length/10);if(state.started&&steelBloom)steelBloom.apply();map();requestAnimationFrame(loop)}resize();state.cam=[0,10,40];requestAnimationFrame(loop);
+window.__steelCityDebug=()=>({castRevision:CAST_REVISION,heroShapeRevision:HERO_SHAPE_REVISION,castStats:{...castStats},marketClock:{...MARKET_CLOCK},graphicsRevision:'cinematic-geometry-v3',lightingRevision:'rain-slick-neon-v2',materialRevision:'masonry-glass-puddles-v1',neighborhoodDetail:'mount-washington-homes-v2',bridgeDetail:STEEL_BRIDGE.revision,bridgeTrussSegments,bridgeFinishRevision:STEEL_BRIDGE.finish.revision,bridgeFinishPieces,bridgeLightingRevision:BRIDGE_LIGHT.revision,bridgePortalMasonry,hillsideWalkMinZ:STEEL_HILL.ACCESS.groundMinZ,hillsideHomeCount:hillsideHomes.length,hillsideSolidCount:buildings.filter(b=>b.kind==='hillside-home').length,hillsideHomeFootprints:buildings.filter(b=>b.kind==='hillside-home').map(b=>({x:b.x,z:b.z,w:b.w,d:b.d,h:b.h,baseY:b.baseY})),campaignStage:sagaStage,campaignComplete:sagaCompleted,campaignBeacon:sagaBeacon,campaignCrewAlive:sagaFoes.filter(x=>x.hp>0).length,campaignJackalHp:sagaJackal.hp,campaignQueenHp:sagaQueen.hp,started:state.started,x:+state.pos.x.toFixed(2),y:+state.pos.y.toFixed(2),z:+state.pos.z.toFixed(2),stars:state.stars,total:pickups.length,worldTriangles:worldBuf.length/30,renderPerf:{...steelPerf,totalVertices:worldBuf.length/10,batches:staticBatches.length},webgl:true,freeRoam:true,motionBlend:+state.moveBlend.toFixed(3),gaitPhase:+state.gaitPhase.toFixed(3),sound:state.sound,finished:state.finished,cameraYaw:state.yaw,cameraPitch:state.pitch,lookActive:!!window.__steelLook?.active,joystickX:+(window.__steelJoystick?.x||0).toFixed(3),joystickY:+(window.__steelJoystick?.y||0).toFixed(3),skyMode:sky.active,health:sky.hp,bugsDefeated:sky.kills,bugsAlive:sky.enemies.filter(e=>!e.dead).length,shots:sky.shots.length,enemyShots:sky.enemyShots.length});
 {const base=window.__steelCityDebug;window.__steelCityDebug=()=>({...base(),marketDetail:{...marketDetail},surfaceDetailRevision:'steel-armor-asphalt-v1',bloom:steelBloom?{...steelBloom.stats}:{enabled:false,frames:0,reason:'experimental bloom is opt-in (?bloom=on)'},cinematicRevision:CINE.revision,cinematicCamera:{mode:CINE.camera.mode,fovDeg:+(cineFov*180/Math.PI).toFixed(1),shoulder:+cineShoulder.toFixed(2)},cinematicPieces})}
 })();
 </script><script>// Portable perspective renderer: used only when WebGL is disabled by device or policy.
