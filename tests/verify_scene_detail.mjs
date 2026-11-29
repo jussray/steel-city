@@ -126,3 +126,14 @@ for(let i=0;i<people.v.length;i+=10){
 assert.ok(html.includes('addSteelPedestrians(dynamic,state.pos,steelRainMotion.matches?0:state.t,'));
 assert.ok(html.includes('lit*=1.0+sidewalkMask*nearDetail*'));
 console.log('Local sidewalk crowd, deterministic motion and sidewalk material binding verified');
+
+const castMaraAnchors=[...html.matchAll(/\{name:'Mara',x:([\d.-]+),z:([\d.-]+),color:/g)].map(m=>[Number(m[1]),Number(m[2])]);
+assert.equal(castMaraAnchors.length,2,'both renderer cast anchors');
+assert.equal(castMaraAnchors[0].join(','),castMaraAnchors[1].join(','),'WebGL and fallback agree');
+for(const [x,z] of castMaraAnchors){
+ assert.ok(Math.hypot(x,z-27)>=3,'starting cast meshes must have space between them');
+ assert.ok(Math.hypot(x,z-27)<8,'Mara remains within starting interaction range');
+ assert.ok(Math.hypot(x-4.6,z-24.4)>1.5,'Mara stays clear of Market Square clock');
+}
+assert.equal(html.split('near(0,27)').length-1,2,'preserve existing first-act interaction');
+console.log('Opening cast separation and mission reach verified');
