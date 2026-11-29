@@ -106,3 +106,23 @@ for(let i=0;i<litWindow.v.length;i+=10){
 }
 assert.ok(html.includes('addWindowDetail(world,x+xx,yy,z+d/2,1,emission)'));
 console.log('Lit window framing and interior silhouette mesh bounds verified');
+
+const pedStart=html.indexOf('function addSteelPedestrians('),pedEnd=html.indexOf('function addSteelRain(',pedStart);
+assert.ok(pedStart>=0&&pedEnd>pedStart,'pedestrian geometry exists');
+const addPeople=new Function(html.slice(pedStart,pedEnd)+';return addSteelPedestrians;')();
+const people=new Mesh(),peopleLater=new Mesh(),peopleOff=new Mesh(),peopleBlocked=new Mesh();
+const count=addPeople(people,{x:0,y:0,z:0},0,true,()=>false);
+assert.ok(count>0&&count<=12,'bounded local crowd');
+assert.equal(addPeople(peopleOff,{x:0,y:0,z:0},0,false,()=>false),0);
+assert.equal(addPeople(peopleBlocked,{x:0,y:0,z:0},0,true,()=>true),0);
+assert.equal(peopleOff.v.length,0);assert.equal(peopleBlocked.v.length,0);
+addPeople(peopleLater,{x:0,y:0,z:0},.1,true,()=>false);
+assert.ok(people.v.some((v,i)=>i%10===2&&Math.abs(v-peopleLater.v[i])>.01),'moving crowd geometry');
+assert.ok(people.v.length<=12*5000);
+for(let i=0;i<people.v.length;i+=10){
+ assert.ok(people.v.slice(i,i+10).every(Number.isFinite));
+ assert.ok(Math.abs(people.v[i])>=7.2&&Math.abs(people.v[i])<=8.8,'pedestrians remain on sidewalks');
+}
+assert.ok(html.includes('addSteelPedestrians(dynamic,state.pos,steelRainMotion.matches?0:state.t,'));
+assert.ok(html.includes('lit*=1.0+sidewalkMask*nearDetail*'));
+console.log('Local sidewalk crowd, deterministic motion and sidewalk material binding verified');
