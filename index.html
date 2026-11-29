@@ -698,6 +698,31 @@ const world=new Mesh(),dynamic=new Mesh(),buildings=[],pickups=[],platforms=[];l
 world.box(0,-.8,0,160,1.3,180,'#152235');world.box(0,-.125,6,13,.12,105,'#1d2638');for(let z=-29;z<53;z+=8)world.box(0,-.045,z,.25,.025,3.3,'#d4ac63',.31);
 for(let z of [-17,2,26]){world.box(0,-.11,z,116,.13,8,'#1f2838');for(let x=-53;x<54;x+=9)world.box(x,-.04,z,.3,.03,.12,'#bfa771',.2)}
 for(let x of [-8,8]){world.box(x,-.07,1,2,.13,98,'#515b62');for(let z=-38;z<45;z+=3.1)world.box(x*.93,-.001,z,.11,.035,1.3,'#b9aa8a',.15)}
+// BEGIN playable Pittsburgh street detail v1
+function steelStreetDetail(m){
+ // Surface caps only. No new collision objects, terrain, water or bridge geometry.
+ const road='#303b49',repair='#252d3c',concrete='#65717a',joint='#414a55',paint='#b5a98e';
+ for(let z=-30;z<=50;z+=4){
+  for(const side of [-1,1]){
+   const noise=(Math.sin(z*12.9898+side*78.233)*43758.5453)%1;
+   m.box(side*(3.4+noise*.55),-.053,z+noise*.45,.75,.009,1.3,noise>0?road:repair);
+   m.box(side*6.38,-.047,z,.12,.018,3.96,concrete);
+   m.box(side*7.9,.009,z,1.65,.009,.035,joint);
+   m.box(side*8.9,.018,z,.12,.035,3.94,concrete);
+  }
+ }
+ for(const z of [-17,2,26]){
+  for(let x=-54;x<=54;x+=4){
+   if(Math.abs(x)<10)continue;
+   m.box(x,-.04,z+2.8,1.1,.008,.51,repair);
+   for(const side of [-1,1])m.box(x,-.037,z+side*3.86,3.9,.014,.10,concrete);
+  }
+  for(const side of [-1,1])for(let i=-5;i<=5;i++)
+   m.box(i*.91,-.032,z+side*3.35,.48,.012,.72,paint,.05);
+ }
+}
+// END playable Pittsburgh street detail v1
+steelStreetDetail(world);
 // Dark river with a gold bridge, embankment, and a second skyline across it.
 world.box(0,-.36,-48,160,.12,27,'#0b2943');for(let j=0;j<125;j++){let x=R(-78,78),z=R(-60,-36);world.box(x,-.29,z,R(.12,1.4),.008,.045,rand()>.55?'#1d5765':'#a68f50',.16)}
 world.box(0,.15,-47,12,.36,29,'#4c4a42');world.box(0,.39,-47,11.7,.11,29,'#313c44');for(let side of [-1,1]){let x=side*6;for(let j=0;j<=20;j++){let q=j/20,z=-61+q*28,y=1.2+8*Math.sin(Math.PI*q);if(j) {let p=(j-1)/20,pz=-61+p*28,py=1.2+8*Math.sin(Math.PI*p);world.rod([x,py,pz],[x,y,z],.29,BRIDGE_LIGHT.arch,BRIDGE_LIGHT.archEmission)}world.rod([x,.4,z],[x,y,z],.09,BRIDGE_LIGHT.upright,BRIDGE_LIGHT.uprightEmission)}world.rod([x,1.16,-61],[x,1.16,-33],.13,BRIDGE_LIGHT.rim,BRIDGE_LIGHT.railEmission);for(let zz=-59;zz<-32;zz+=3.1)world.box(x,.85,zz,.18,1.3,.17,BRIDGE_LIGHT.accent,.12)}
@@ -757,7 +782,34 @@ for(const h of hillsideHomes){
 }
 world.rod([-72,1,-72],[-47,15,-72],.22,'#b7a28b');world.box(-58,10,-71,4,2,2,'#9b3324');world.box(-58,11,-69.9,3.7,.5,.07,'#f3bf6a',.65);
 // Downtown towers: tailored shapes inspired by PPG Place, the Steel Tower and glass office towers.
-function tower(x,z,w,d,h,base,win,spacing=2.0){world.box(x,h/2,z,w,h,d,base);buildings.push({x,z,w,d,h});for(let yy=2;yy<h-1;yy+=spacing){for(let xx=-w/2+1;xx<w/2-.5;xx+=1.45){if(rand()>.18){let cc=rand()>.3?win:'#475c79';world.box(x+xx,yy,z+d/2+.025,.63,.42,.05,cc,rand()>.23?.65:.15);world.box(x+xx,yy,z-d/2-.025,.63,.42,.05,cc,.5)}}for(let zz=-d/2+1;zz<d/2-.5;zz+=1.7){if(rand()>.29)world.box(x+w/2+.025,yy,z+zz,.05,.45,.7,win,.5);if(rand()>.29)world.box(x-w/2-.025,yy,z+zz,.05,.45,.7,win,.5)}}world.box(x,h+.15,z,w+.16,.25,d+.16,'#869398',.12);
+// BEGIN playable architecture v1: street-facing Pittsburgh masonry and steel trim.
+function steelFacadeDetail(m,x,z,w,d,h){
+ const masonry=h<22,edge=masonry?'#a08b70':'#647a8e',shadow=masonry?'#353b45':'#22334a',sill=masonry?'#b9a489':'#8094a8';
+ for(const axis of [0,1])for(const side of [-1,1]){
+  const span=axis===0?w:d,depth=axis===0?d:w;
+  const band=(u,y,width,height,offset,thick,col)=>{
+   if(axis===0)m.box(x+u,y,z+side*(depth/2+offset),width,height,thick,col);
+   else m.box(x+side*(depth/2+offset),y,z+u,thick,height,width,col);
+  };
+  band(0,.24,span,.26,.045,.07,shadow);
+  band(0,.45,span,.12,.055,.09,sill);
+  for(const edgeSign of [-1,1])band(edgeSign*(span/2-.19),Math.min(h*.5,3.3),.20,Math.min(h-.5,5.8),.055,.09,edge);
+  for(let y=2.75;y<h-.4&&y<9;y+=2.25)band(0,y,span-.3,.09,.045,.075,sill);
+ }
+}
+function steelWindowFrame(m,x,y,z,axis,side,w,h){
+ const frame='#697a87',divider='#26374a';
+ const part=(u,v,ww,hh,offset,thick,col)=>{
+  if(axis===0)m.box(x+u,y+v,z+side*offset,ww,hh,thick,col);
+  else m.box(x+side*offset,y+v,z+u,thick,hh,ww,col);
+ };
+ for(const sign of [-1,1])part(sign*(w/2+.032),0,.058,h+.12,.055,.07,frame);
+ for(const sign of [-1,1])part(0,sign*(h/2+.03),w+.12,.055,.055,.07,frame);
+ part(0,-h/2-.075,w+.2,.04,.06,.08,frame);
+ part(0,0,.036,h,.062,.045,divider);
+}
+// END playable architecture v1
+function tower(x,z,w,d,h,base,win,spacing=2.0){world.box(x,h/2,z,w,h,d,base);buildings.push({x,z,w,d,h});steelFacadeDetail(world,x,z,w,d,h);for(let yy=2;yy<h-1;yy+=spacing){for(let xx=-w/2+1;xx<w/2-.5;xx+=1.45){if(rand()>.18){let cc=rand()>.3?win:'#475c79';world.box(x+xx,yy,z+d/2+.025,.63,.42,.05,cc,rand()>.23?.65:.15);world.box(x+xx,yy,z-d/2-.025,.63,.42,.05,cc,.5);if(yy<8){steelWindowFrame(world,x+xx,yy,z+d/2,0,1,.63,.42);steelWindowFrame(world,x+xx,yy,z-d/2,0,-1,.63,.42)}}}for(let zz=-d/2+1;zz<d/2-.5;zz+=1.7){if(rand()>.29){world.box(x+w/2+.025,yy,z+zz,.05,.45,.7,win,.5);if(yy<8)steelWindowFrame(world,x+w/2,yy,z+zz,1,1,.7,.45)}if(rand()>.29){world.box(x-w/2-.025,yy,z+zz,.05,.45,.7,win,.5);if(yy<8)steelWindowFrame(world,x-w/2,yy,z+zz,1,-1,.7,.45)}}}world.box(x,h+.15,z,w+.16,.25,d+.16,'#869398',.12);
  // Architectural silhouette: stepped masonry, recessed facade columns and shop-level awnings.
  const masonry=h<22,accent=masonry?'#ad9472':'#8e9ead';
  for(const sx of [-1,1]){
@@ -802,7 +854,43 @@ function addMarketStorefronts(mesh, buildings){
 }
 const marketDetail=addMarketStorefronts(world,buildings);
 // Sidewalk planters, trees and lamp glow.
-function tree(x,z){world.rod([x,.1,z],[x,3,z],.25,'#544b3c');for(let p=0;p<3;p++)world.pyramid(x+R(-.8,.8),2.5+p*.55,z+R(-.8,.8),3.1,2.5,3.1,p===0?'#1f554c':'#265d53')}
+// BEGIN playable street tree v1
+function buildStreetTree(m,x,z,s,variation){
+ const [bark,barkLight,leaf,leafLight,leafTip,leafShade]=['#554537','#75604b','#244c41','#37634d','#4e7454','#1b3937'];
+ const P=a=>[x+a[0]*s,a[1]*s,z+a[2]*s];
+ const tri=(a,b,c,col)=>m.tri(P(a),P(b),P(c),col);
+ const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const unit=a=>{const d=Math.hypot(...a);return a.map(v=>v/d);};
+ // Tapered circular trunk and forked branches, with bark strips along actual surfaces.
+ function limb(a,b,r0,r1,sides){
+  const axis=unit(sub(b,a)),u=unit(cross(axis,Math.abs(axis[1])>.9?[0,0,1]:[0,1,0])),v=cross(u,axis);
+  const ring=(p,r,i)=>p.map((q,k)=>q+r*(u[k]*Math.cos(i*2*Math.PI/sides)+v[k]*Math.sin(i*2*Math.PI/sides)));
+  for(let i=0;i<sides;i++){const p=ring(a,r0,i),q=ring(b,r1,i),r=ring(b,r1,i+1),t=ring(a,r0,i+1),col=i%3===0?barkLight:bark;tri(p,q,r,col);tri(p,r,t,col);}
+ }
+ const lean=variation[0]*.18,top=[lean,3.4,variation[1]*.16];
+ limb([0,.03,0],[lean*.3,1.4,0],.23,.15,8);
+ limb([lean*.3,1.4,0],top,.15,.055,8);
+ // Irregular overlapping foliage volumes: each lobe is real geometry, not a billboard.
+ function crown(center,rx,ry,rz,phase,colors){
+  const segments=8,rings=4;
+  const point=(j,k)=>{const th=j*Math.PI/rings,ph=k*2*Math.PI/segments;const bump=1+.10*Math.sin(3*ph+phase)*Math.sin(th);return [center[0]+rx*Math.sin(th)*Math.cos(ph)*bump,center[1]+ry*Math.cos(th),center[2]+rz*Math.sin(th)*Math.sin(ph)*bump];};
+  for(let j=0;j<rings;j++)for(let k=0;k<segments;k++){
+   const a=point(j,k),b=point(j+1,k),c=point(j+1,k+1),d=point(j,k+1),col=colors[(j+k)%colors.length];
+   if(j>0)tri(a,d,b,col);if(j<rings-1)tri(b,d,c,col);
+  }
+ }
+ for(let i=0;i<5;i++){
+  const a=i*2*Math.PI/5+variation[2]*.35,r=.88+variation[i]*.18;
+  const end=[Math.cos(a)*r,3.02+variation[i]*.26,Math.sin(a)*r];
+  limb([lean*.6,1.95+i*.09,0],end,.078,.025,5);
+  crown([end[0],end[1]+.40,end[2]],.92,.91,1.0,a,[leaf,leafLight,leafShade]);
+ }
+ crown([lean,4.03,top[2]],1.02,1.12,.97,variation[3],[leafLight,leafTip,leaf]);
+ crown([-.38,3.62,.26],.95,.95,.83,variation[4],[leaf,leafTip,leafLight]);
+}
+// END playable street tree v1
+function tree(x,z){const variation=Array.from({length:6},()=>R(-.8,.8));buildStreetTree(world,x,z,1.12,variation);}
 for(let z=-30;z<46;z+=9.4){for(let x of [-9.8,9.8]){world.rod([x,0,z],[x,5,z],.10,'#879aa7');world.rod([x,4.8,z],[x+(x<0?1:-1)*1.1,4.8,z],.11,'#9aa8a9');world.box(x+(x<0?1:-1)*1.1,4.67,z,.9,.13,.45,'#ffe0a0',1.45)}if(z%2<1)tree(-12,z)}
 // Point State Park-inspired little fountain east of the golden bridge.
 world.box(18,-.02,-30,16,.13,11,'#2b4b44');world.disc(18,.15,-30,5,'#8e9ba1');world.disc(18,.24,-30,4.6,'#1b5970',.24);for(let j=0;j<17;j++){let a=j/17*Math.PI*2;world.rod([18+Math.cos(a)*4.75,.25,-30+Math.sin(a)*4.75],[18+Math.cos(a)*4.75,.5,-30+Math.sin(a)*4.75],.08,'#f5d48a',1)}world.rod([18,.3,-30],[18,7.7,-30],.22,'#a6dfff',1.0);world.pyramid(18,7.6,-30,.85,2,.85,'#b6edff',1);
@@ -811,7 +899,45 @@ const steps=[[8,15,3.4,3.4,1.15],[11,11,3.5,3.8,2.4],[14,7,3.5,4,3.8],[17,3,7.0,
 // Street-level basketball-style arches and rooftop symbols, original look.
 for(let zz of [-12,34])world.box(-6.9,1.3,zz,1.1,2.5,.7,'#bd7f36',.25);
 // Curated, original street-level art: parked traffic, crosswalks, shop canopy silhouettes and lit rails.
-function vehicle(x,z,color){world.box(x,.63,z,1.85,1.06,3.85,color);world.box(x,1.28,z-.12,1.48,.62,2.15,'#273b54');for(const dx of [-.78,.78])for(const dz of [-1.17,1.17])world.box(x+dx,.32,z+dz,.33,.58,.60,'#101c2b');for(const dx of [-.52,.52]){world.box(x+dx,.85,z-1.93,.31,.24,.06,'#f7da98',1.6);world.box(x+dx,.83,z+1.94,.31,.20,.06,'#e74d65',.55)}}
+// BEGIN playable street vehicle v1: original mesh, no sprites or art changes.
+function buildStreetVehicle(m,x,z,paint,yaw=0,scale=1){
+ const [glass,rubber,metal,headlight,taillight,trim]=['#253d53','#101820','#9aaab7','#ffe4aa','#db465f','#37414c'];
+ const co=Math.cos(yaw),si=Math.sin(yaw);
+ const point=([a,b,c])=>[x+(a*co-c*si)*scale,b*scale,z+(a*si+c*co)*scale];
+ const tri=(a,b,c,color,glow=0)=>m.tri(point(a),point(b),point(c),color,glow);
+ const quad=(a,b,c,d,color,glow=0)=>{tri(a,b,c,color,glow);tri(a,c,d,color,glow);};
+ // Cross-sections describe bumper, hood, doors and trunk. Outward winding survives rotation.
+ const ring=(z,w,top,bottom)=>[[-w*.83,bottom,z],[w*.83,bottom,z],[w,bottom+.15,z],[w,top-.11,z],[w*.79,top,z],[-w*.79,top,z],[-w,top-.11,z],[-w,bottom+.15,z]];
+ const sections=[ring(-1.92,.70,.76,.35),ring(-1.58,.91,.92,.29),ring(-.62,.94,1.02,.29),ring(.72,.94,1.02,.29),ring(1.60,.89,.91,.29),ring(1.92,.70,.76,.35)];
+ for(let k=0;k<sections.length-1;k++)for(let j=0;j<8;j++){const n=(j+1)%8;quad(sections[k][j],sections[k][n],sections[k+1][n],sections[k+1][j],j===0?trim:paint);}
+ for(const end of [0,sections.length-1]){const r=sections[end],center=[0,.57,r[0][2]];for(let j=0;j<8;j++){const n=(j+1)%8;if(end===0)tri(center,r[n],r[j],paint);else tri(center,r[j],r[n],paint);}}
+ // Sloping windscreen and rear glass; roof, side glass and pillars are distinct surfaces.
+ const a=[-.77,.98,-.92],b=[.77,.98,-.92],c=[.59,1.54,-.34],d=[-.59,1.54,-.34];
+ const e=[-.77,.98,1.10],f=[.77,.98,1.10],g=[.59,1.54,.65],h=[-.59,1.54,.65];
+ quad(d,c,b,a,glass);quad(h,g,c,d,paint);quad(g,h,e,f,glass);quad(h,d,a,e,glass);quad(c,g,f,b,glass);
+ for(const side of [-1,1]){
+  const p0=[side*.755,1.02,.13],p1=[side*.767,1.02,.21],p2=[side*.603,1.535,.21],p3=[side*.603,1.535,.13];
+  if(side<0)quad(p0,p1,p2,p3,trim);else quad(p1,p0,p3,p2,trim);
+  // Round tires and separate metal hubs. Fixed tessellation keeps mobile geometry bounded.
+  for(const axle of [-1.19,1.19]){
+   const inner=side*.76,outer=side*1.00,cap=side*1.008;
+   const circle=(u,r,j)=>[u,.34+r*Math.cos(j*Math.PI/5),axle+r*Math.sin(j*Math.PI/5)];
+   for(let j=0;j<10;j++){
+    const a=circle(inner,.34,j),b=circle(inner,.34,j+1),c=circle(outer,.34,j+1),d=circle(outer,.34,j);
+    const i=circle(cap,.19,j),k=circle(cap,.19,j+1),o=circle(cap,.34,j),n=circle(cap,.34,j+1),hub=[cap,.34,axle];
+    if(side>0){quad(a,b,c,d,rubber);quad(n,k,i,o,rubber);tri(hub,i,k,metal);}
+    else {quad(d,c,b,a,rubber);quad(o,i,k,n,rubber);tri(hub,k,i,metal);}
+   }
+  }
+ }
+ for(const side of [-1,1]){
+  const l=side*.48-.17,r=side*.48+.17;
+  quad([r,.59,-1.925],[l,.59,-1.925],[l,.72,-1.925],[r,.72,-1.925],headlight,1.2);
+  quad([l,.60,1.925],[r,.60,1.925],[r,.71,1.925],[l,.71,1.925],taillight,.65);
+ }
+}
+// END playable street vehicle v1
+function vehicle(x,z,color){buildStreetVehicle(world,x,z,color,0,1);}
 for(const v of [[-10.35,21,'#536477'],[10.45,-12,'#824e48'],[-10.35,-28,'#4f7d83'],[10.35,42,'#2f424f']])vehicle(...v);
 for(const z of [9,30])for(let i=-6;i<=6;i++)world.box(i*.87,.01,z,.50,.015,1.35,'#a6acaf',.24);
 for(const x of [-12,12])for(const z of [-26,-2,18,43]){
@@ -920,7 +1046,7 @@ const sagaId=id=>document.getElementById(id);
 function sagaPos(){return state.pos?state.pos:state}
 function sagaWarp(x,z,y=0){const p=sagaPos();p.x=x;p.z=z;p.y=y;if('vel'in state)state.vel=0;if('vy'in state)state.vy=0}
 let sagaRenderedStage=-1;
-function sagaRender(){const setText=(id,value)=>{const node=sagaId(id);if(node.textContent!==value)node.textContent=value};let d=sagaStages[sagaStage];setText('storyActLabel','THE THREE RIVERS · '+(d?'ACT '+(sagaStage+1)+'/7':'COMPLETE'));setText('storyTitle',d?.title||'City Protected');let goal=d?.goal||'Explore freely';if(sagaStage===1)goal='Circuit Crew shields: '+sagaFoes.reduce((n,x)=>n+x.hp,0)+' · J or BLAST';if(sagaStage===2)goal=sagaBeacon?'Find Lou at PennMac · E':'Meet Nia at Wholey’s · E';if(sagaStage===3)goal='Volt Jackal shield: '+sagaJackal.hp+'/4 · J';if(sagaStage===4)goal='Alien bugs defeated: '+sky.kills+'/6 · F and J';if(sagaStage===5)goal='Alien Queen shield: '+sagaQueen.hp+'/9 · J';setText('storyGoal',goal);if(sagaRenderedStage===sagaStage)return;sagaRenderedStage=sagaStage;let prog=sagaId('storyProgress');prog.replaceChildren();for(let i=0;i<7;i++){let bit=document.createElement('i');if(i<=sagaStage)bit.className='done';prog.appendChild(bit)}sagaId('storyActCards').replaceChildren();sagaStages.forEach((stage,i)=>{let d=document.createElement('div');d.className='storyAct '+(i<sagaStage?'complete':i===sagaStage?'current':'');let b=document.createElement('b');b.textContent=(i<sagaStage?'✓ ':i===sagaStage?'◆ ':'◇ ')+(i+1)+'. '+stage.title;let span=document.createElement('span');span.textContent=stage.story;d.append(b,span);sagaId('storyActCards').append(d)})}
+function sagaRender(){const setText=(id,value)=>{const node=sagaId(id);if(node.textContent!==value)node.textContent=value};let d=sagaStages[sagaStage];setText('storyActLabel','THE THREE RIVERS · '+(d?'ACT '+(sagaStage+1)+'/7':'COMPLETE'));setText('storyTitle',d?.title||'City Protected');let goal=d?.goal||'Explore freely';if(sagaStage===1)goal='Circuit Crew shields: '+sagaFoes.reduce((n,x)=>n+x.hp,0)+' · J or BLAST';if(sagaStage===2)goal=sagaBeacon?'Find Lou at PennMac · E':'Meet Nia at Wholey’s · E';if(sagaStage===3)goal='Volt Jackal shield: '+sagaJackal.hp+'/4 · J';if(sagaStage===4)goal='Alien bugs defeated: '+sky.kills+'/6 · F and J';if(sagaStage===5)goal='Alien Queen shield: '+sagaQueen.hp+'/9 · J';if(sagaStage===1||sagaStage===3)goal+=' · FIELD '+Math.round(sagaEncounter.shield)+'%';setText('storyGoal',goal);if(sagaRenderedStage===sagaStage)return;sagaRenderedStage=sagaStage;let prog=sagaId('storyProgress');prog.replaceChildren();for(let i=0;i<7;i++){let bit=document.createElement('i');if(i<=sagaStage)bit.className='done';prog.appendChild(bit)}sagaId('storyActCards').replaceChildren();sagaStages.forEach((stage,i)=>{let d=document.createElement('div');d.className='storyAct '+(i<sagaStage?'complete':i===sagaStage?'current':'');let b=document.createElement('b');b.textContent=(i<sagaStage?'✓ ':i===sagaStage?'◆ ':'◇ ')+(i+1)+'. '+stage.title;let span=document.createElement('span');span.textContent=stage.story;d.append(b,span);sagaId('storyActCards').append(d)})}
 function sagaAdvance(){if(sagaStage>=sagaStages.length)return;sagaStage++;sagaRender();toast(sagaStage<7?'ACT '+(sagaStage+1)+' · '+sagaStages[sagaStage].title.toUpperCase():'PITTSBURGH PROTECTED · STORY COMPLETE');if(sagaStage===7){sagaCompleted=true;sagaId('storyVictory').hidden=false}}
 function sagaInteract(){if(!state.started||sky.active)return false;const p=sagaPos();const near=(x,z)=>Math.hypot(p.x-x,p.z-z)<8;
  if(sagaStage===0&&near(0,27)){toast('MARA · THE SIGNAL IS HEADING TO THE RIVER');sagaAdvance();return true}
@@ -934,7 +1060,25 @@ function sagaAttack(){if(sky.active){if(sagaAttackQueen())return;shoot()}else sa
 function sagaGo(){if(!state.started)begin(false);let loc;
  switch(sagaStage){case 0:loc=[0,27,0];break;case 1:{let t=sagaFoes.find(x=>x.hp>0)||sagaFoes[0];loc=[t.x+2,t.z+3,0];break}case 2:loc=sagaBeacon?[-4,-17,0]:[3,-17,0];break;case 3:loc=[9,16,0];break;case 4:loc=[0,20,17];break;case 5:loc=[3,-38,26];break;case 6:loc=[18,-30,0];break;default:return}
  if(loc[2]===0&&!STEEL_HILL.canTraverseGround(loc[0],loc[1])){toast('GROUND WAYPOINT UNAVAILABLE');return;}if(loc[2]>0&&!sky.active)toggleFlight();sagaWarp(loc[0],loc[1],loc[2]);if(loc[2]===0&&sky.active)toggleFlight();toast('MISSION WAYPOINT · '+sagaStages[sagaStage].title.toUpperCase())}
-function sagaTick(dt){sagaCooldown=Math.max(0,sagaCooldown-dt);sagaPulse+=dt;if(sagaStage===4&&sky.kills>=6)sagaAdvance();if(sagaPulse>.14){sagaPulse=0;sagaRender()}}
+// BEGIN active arcade encounter v1
+function arcadeEncounterTick(enc,foes,p,dt,active){
+ if(!active){enc.phase='idle';enc.timer=0;enc.target=null;enc.attacker=null;enc.stage=null;return null;}
+ enc.shield=Math.min(100,enc.shield+dt*3);
+ if(enc.phase==='idle'){const eligible=foes.filter(e=>Math.hypot(p.x-e.x,p.y-e.y,p.z-e.z)<18);if(!eligible.length){enc.timer=0;return null;}enc.timer+=dt;if(enc.timer<.8)return null;enc.attacker=eligible[enc.turn%eligible.length];enc.turn++;const boss=enc.attacker.name==='Volt Jackal';enc.pattern=boss?(enc.turn%2?'wide':'quick'):'standard';enc.radius=enc.pattern==='wide'?3.6:enc.pattern==='quick'?2.1:2.8;enc.windup=enc.pattern==='wide'?1.65:enc.pattern==='quick'?.9:1.2;enc.target={x:p.x,y:p.y,z:p.z};enc.phase='charge';enc.timer=0;return 'charge';}
+ if(enc.phase==='charge'&&!foes.includes(enc.attacker)){enc.phase='recover';enc.timer=0;return 'interrupt';}
+ enc.timer+=dt;
+ if(enc.phase==='charge'&&enc.timer>=enc.windup){enc.phase='impact';enc.timer=0;const hit=Math.hypot(p.x-enc.target.x,p.y-enc.target.y,p.z-enc.target.z)<enc.radius;if(hit){enc.shield=Math.max(0,enc.shield-18);if(enc.shield===0){enc.shield=50;enc.phase='recover';return 'recharge';}return 'hit';}return 'dodge';}
+ if(enc.phase==='impact'&&enc.timer>=.35){enc.phase='recover';enc.timer=0;}
+ if(enc.phase==='recover'&&enc.timer>=1.4){enc.phase='idle';enc.timer=0;enc.target=null;enc.attacker=null;}
+ return null;
+}
+function newArcadeEncounter(){return {phase:'idle',timer:0,target:null,attacker:null,shield:100,turn:0,stage:null,pattern:'standard',radius:2.8,windup:1.2};}
+// END active arcade encounter v1
+const sagaEncounter=newArcadeEncounter();
+function sagaEncounterUpdate(dt){const active=state.started&&!sky.active&&(sagaStage===1||sagaStage===3);const p=sagaPos();const foes=(sagaStage===1?sagaFoes:[sagaJackal]).filter(e=>e.hp>0);for(const e of foes)e.y=0;const event=arcadeEncounterTick(sagaEncounter,foes,p,dt,active);if(event==='charge')toast(sagaEncounter.pattern==='wide'?'WIDE SURGE • CLEAR THE GLOW':sagaEncounter.pattern==='quick'?'QUICK SURGE • KEEP MOVING':'ENERGY SURGE • MOVE OUT OF THE GLOW');if(event==='hit')toast('ARMOR FIELD • '+Math.round(sagaEncounter.shield)+'%');if(event==='dodge')toast('SURGE EVADED • COUNTER WINDOW');if(event==='recharge')toast('ARMOR FIELD RECHARGING');}
+function sagaEncounterDraw3D(m){const e=sagaEncounter,q=e.target;if(!q||!['charge','impact'].includes(e.phase))return;const color=e.phase==='charge'?'#ffb45a':'#88ebff';for(let i=0;i<16;i++){const a=i*Math.PI/8;m.box(q.x+Math.cos(a)*e.radius,q.y+.12,q.z+Math.sin(a)*e.radius,.28,.12,.28,color,1.3);}if(e.phase==='impact')m.box(q.x,q.y+1.1,q.z,.28,2.2,.28,color,1.6);}
+function sagaEncounterDraw2D(project,g){const e=sagaEncounter,q=e.target;if(!q||!['charge','impact'].includes(e.phase))return;g.save();g.strokeStyle=e.phase==='charge'?'#ffb45a':'#88ebff';g.lineWidth=3;g.beginPath();let started=false;for(let i=0;i<=24;i++){const a=i*Math.PI/12,v=project(q.x+Math.cos(a)*e.radius,q.y+.12,q.z+Math.sin(a)*e.radius);if(!v)continue;if(!started){g.moveTo(v.x,v.y);started=true;}else g.lineTo(v.x,v.y);}g.stroke();g.restore();}
+function sagaTick(dt){sagaEncounterUpdate(dt);sagaCooldown=Math.max(0,sagaCooldown-dt);sagaPulse+=dt;if(sagaStage===4&&sky.kills>=6)sagaAdvance();if(sagaPulse>.14){sagaPulse=0;sagaRender()}}
 
 
 // STORYBOARD CAST v1 (panels 02/04/05/06): original real-time 3D characters, not painted art.
@@ -1012,7 +1156,7 @@ const sagaNeighbors=[
  {name:'Nia',x:3,z:-17,color:'#ad6e9e'},
  {name:'Lou',x:-4,z:-17,color:'#5caa91'},
  {name:'River',x:18,z:-30,color:'#ba9169'}];
-function sagaDraw3D(mesh){
+function sagaDraw3D(mesh){sagaEncounterDraw3D(mesh);
  drawMarketClock(mesh);
  for(let i=0;i<sagaNeighbors.length;i++){const n=sagaNeighbors[i],t=state.t,ys=Math.sin(t*1.5+i)*.05;
  if(n.name==='Mara')drawMara(mesh,n,ys);else{
@@ -1029,14 +1173,14 @@ function sagaDraw3D(mesh){
 const enemies=sagaStage===1?sagaFoes:sagaStage===3?[sagaJackal]:[];
  for(const e of enemies){if(e.hp<=0)continue;drawHooded(mesh,e,e===sagaJackal)}
  if(sagaStage===5&&sagaQueen.hp>0){let q=sagaQueen;q.y=27+Math.sin(state.t)*2;drawAlienBug(mesh,q,2.3,'#2b1238')}}
-function sagaDraw2D(project,g,h){
+function sagaDraw2D(project,g,h){sagaEncounterDraw2D(project,g);
  for(const n of sagaNeighbors){const body=project(n.x,1.4,n.z),head=project(n.x,2.2,n.z);if(!body||!head)continue;let r=Math.max(4,Math.min(23,h*.29/body.depth));g.fillStyle=n.color;g.beginPath();g.ellipse(body.x,body.y,r*.50,r*.70,0,0,6.283);g.fill();g.fillStyle='#d5ab8a';g.beginPath();g.arc(head.x,head.y,r*.37,0,6.283);g.fill();g.fillStyle='#ffdc92';g.font='bold '+Math.max(9,r*.5)+'px system-ui';g.textAlign='center';g.fillText(n.name,head.x,head.y-r*.55)}
  for(const shop of [{x:-7,z:5,name:'PRIMANTI',color:'#f1cc80'},{x:8,z:-15,name:'WHOLEY’S',color:'#b4e6d1'},{x:-9,z:-15,name:'PENN MAC',color:'#ffcca2'}]){let q=project(shop.x,3.2,shop.z);if(!q)continue;g.fillStyle=shop.color;g.font='bold '+Math.max(9,Math.min(17,h*.19/q.depth))+'px system-ui';g.textAlign='center';g.fillText(shop.name,q.x,q.y)}
 const foes=sagaStage===1?sagaFoes:sagaStage===3?[sagaJackal]:[];for(let e of foes){if(e.hp<=0)continue;let lo=project(e.x,0,e.z),hi=project(e.x,2.9,e.z);if(!lo||!hi)continue;let r=Math.max(9,Math.min(75,lo.y-hi.y));g.save();g.fillStyle='#342344';g.fillRect(hi.x-r*.25,hi.y+r*.3,r*.5,r*.88);g.fillStyle='#a6f7ff';g.fillRect(hi.x-r*.13,hi.y+r*.48,r*.26,r*.08);g.fillStyle='#e3b46f';g.font='bold '+Math.max(9,r*.19)+'px system-ui';g.textAlign='center';g.fillText(e.name.toUpperCase()+' '+e.hp+'/'+e.full,hi.x,hi.y-r*.15);g.restore()}
  if(sagaStage===5&&sagaQueen.hp>0){let q=sagaQueen;let p=project(q.x,q.y,q.z);if(p){let r=Math.max(22,Math.min(140,h/p.depth));g.save();g.translate(p.x,p.y);g.fillStyle='#7c41a3';g.shadowBlur=18;g.shadowColor='#d27cff';g.beginPath();g.ellipse(-r*.8,0,r*.75,r*.4,-.5,0,6.28);g.ellipse(r*.8,0,r*.75,r*.4,.5,0,6.28);g.fill();g.fillStyle='#402854';g.beginPath();g.ellipse(0,0,r*.67,r*.5,0,0,6.28);g.fill();g.fillStyle='#8af8ff';for(let x of [-.26,.26]){g.beginPath();g.arc(x*r,0,r*.12,0,6.28);g.fill()}g.shadowBlur=0;g.fillStyle='#ffdda9';g.font='bold '+Math.max(10,r*.22)+'px system-ui';g.textAlign='center';g.fillText('ALIEN QUEEN '+q.hp+'/9',0,-r*.75);g.restore()}}}
 sagaId('storyOpen').addEventListener('click',()=>{sagaRender();sagaId('storyJournal').hidden=false});sagaId('storyClose').addEventListener('click',()=>sagaId('storyJournal').hidden=true);
 sagaId('storyRoute').addEventListener('click',sagaGo);sagaId('storyAttack').addEventListener('click',sagaAttack);sagaId('storyContinue').addEventListener('click',()=>sagaId('storyVictory').hidden=true);
-sagaId('restart').addEventListener('click',()=>{sagaStage=0;sagaBeacon=0;sagaCompleted=false;sagaFoes.forEach(e=>e.hp=e.full);sagaJackal.hp=sagaJackal.full;sagaQueen.hp=sagaQueen.full;sagaId('storyVictory').hidden=true;sagaRender()});
+sagaId('restart').addEventListener('click',()=>{Object.assign(sagaEncounter,newArcadeEncounter());sagaStage=0;sagaBeacon=0;sagaCompleted=false;sagaFoes.forEach(e=>e.hp=e.full);sagaJackal.hp=sagaJackal.full;sagaQueen.hp=sagaQueen.full;sagaId('storyVictory').hidden=true;sagaRender()});
 sagaRender();
 
 function toast(msg){el('toast').textContent=msg;el('toast').classList.add('show');clearTimeout(toast.id);toast.id=setTimeout(()=>el('toast').classList.remove('show'),2150)}
@@ -1053,7 +1197,14 @@ function tick(dt){state.t+=dt;if(!state.started||state.paused)return;const prevX
  if(sky.active||(!obstacle(state.pos.x,nz,state.pos.y)&&STEEL_HILL.canTraverseGround(state.pos.x,nz)))state.pos.z=nz;if(mag)state.heading=window.__steelHeadingForMotion(dx,dz);const traveled=Math.hypot(state.pos.x-prevX,state.pos.z-prevZ);const moveGoal=sky.active?0:Math.min(1,traveled/Math.max(.001,7*dt));state.moveBlend+=(moveGoal-state.moveBlend)*Math.min(1,dt*12);if(traveled>.0001&&!sky.active)state.gaitPhase+=traveled*1.9;if(sky.active){state.vel=0;skyTick(dt)}else state.vel-=19.8*dt;let prevY=state.pos.y;state.pos.y+=state.vel*dt;const floor=yGround(state.pos.x,state.pos.z);if(!sky.active&&state.pos.y<=floor&&state.vel<=0){state.pos.y=floor;state.vel=0;state.ground=true}else state.ground=false;if(!sky.active&&state.pos.y<-4){state.pos={x:0,y:0,z:27};state.vel=0;toast('RETURNED TO DOWNTOWN')}
 if(!sky.active)skyTick(dt);sagaTick(dt);for(let p of pickups){if(state.stars>=5)break;if(p.taken)continue;let d=Math.hypot(state.pos.x-p.x,state.pos.z-p.z),h=Math.abs(state.pos.y+1.4-p.y);if(d<1.75&&h<2.1){p.taken=true;state.stars++;if(state.note)state.note('star');toast('✦ STEEL STAR COLLECTED · '+state.stars+' / 5');if(state.stars===5){el('objectiveTitle').textContent='Reach the Golden Bridge';el('objectiveDetail').textContent='Return to bridge entrance · press E'}}}
 if(Math.hypot(state.pos.x-gate.x,state.pos.z-gate.z)<3.6&&state.stars>=5)finish();el('count').textContent=state.stars+'/5';if(state.pos.z<-63)el('place').textContent='MOUNT WASHINGTON · HILLSIDE HOMES';else if(state.pos.z<-23)el('place').textContent='GOLDEN BRIDGE · THE THREE RIVERS';else if(state.pos.x>7&&state.pos.z<0)el('place').textContent='POINT STATE PARK · RIVERFRONT';else if(state.pos.x>7)el('place').textContent='ROOFTOP PARKOUR · MARKET DISTRICT';else el('place').textContent='DOWNTOWN · GOLDEN TRIANGLE';el('compass').textContent=(Math.round(((state.yaw%(Math.PI*2)+Math.PI*2)%(Math.PI*2))*180/Math.PI))+'°  ◇  '+(sky.active?'SKY PATROL':'FREE EXPLORE');}
-function renderHero(m){const p=state.pos,walk=Math.sin(state.gaitPhase)*state.moveBlend,base=p.y+.04+(sky.active?.06*Math.sin(state.t*5):.045*Math.abs(walk));let ang=state.heading,cs=Math.cos(ang),sn=Math.sin(ang);function transform(a){return[p.x+a[0]*cs+a[2]*sn,base+a[1],p.z-a[0]*sn+a[2]*cs]}function emit(B){for(let i=0;i<B.v.length;i+=10){let o=transform([B.v[i],B.v[i+1],B.v[i+2]]),n=[B.v[i+3]*cs+B.v[i+5]*sn,B.v[i+4],-B.v[i+3]*sn+B.v[i+5]*cs];m.v.push(...o,...n,...B.v.slice(i+6,i+10))}}function box(lx,ly,lz,w,h,d,col,gl=0){const B=new Mesh();B.box(lx,ly,lz,w,h,d,col,gl);emit(B)}
+// Shared gait pose keeps armor, boots and gloves attached to the moving joints.
+function steelArmorPose(phase,blend,flying,time,side){
+ const step=flying?0:Math.sin(phase)*blend*side, lift=Math.max(0,step)*.16;
+ const bob=.04+(flying?.06*Math.sin(time*5):.045*Math.abs(step));
+ return {bob,hip:[side*.22,1.13,0],knee:[side*.23,.70+lift*.55,step*.24],ankle:[side*.23,.28+lift,step*.39],
+  shoulder:[side*.59,1.99,.01],elbow:[side*.63,1.55,.08-step*.20],hand:[side*.63,1.02,.06-step*.34]};
+}
+function renderHero(m){const p=state.pos,walk=Math.sin(state.gaitPhase)*state.moveBlend,base=p.y+steelArmorPose(state.gaitPhase,state.moveBlend,sky.active,state.t,1).bob;let ang=state.heading,cs=Math.cos(ang),sn=Math.sin(ang);function transform(a){return[p.x+a[0]*cs+a[2]*sn,base+a[1],p.z-a[0]*sn+a[2]*cs]}function emit(B){for(let i=0;i<B.v.length;i+=10){let o=transform([B.v[i],B.v[i+1],B.v[i+2]]),n=[B.v[i+3]*cs+B.v[i+5]*sn,B.v[i+4],-B.v[i+3]*sn+B.v[i+5]*cs];m.v.push(...o,...n,...B.v.slice(i+6,i+10))}}function box(lx,ly,lz,w,h,d,col,gl=0){const B=new Mesh();B.box(lx,ly,lz,w,h,d,col,gl);emit(B)}
 // Storyboard emblem: face=-1 is the chest (hero front, -z), face=+1 the back the third-person camera sees.
 function emblem(lx,ly,lz,face,R,r,d,col,glow){const B=new Mesh();B.star(lx,ly,lz,[face,0,0],[0,1,0],R,r,d,col,glow);emit(B);castStats.heroEmblems++}
 // Original armored explorer with metallic shoulder guards, visor and animated legs.
@@ -1065,10 +1216,11 @@ for(const side of [-1,1]){
  box(side*.60,2.06,-.03,.18,.025,.38,'#b89653',.16);
  box(side*.61,1.23,.1,.26,.045,.25,'#b89550',.16);
  // Dark glove with a bridge-gold knuckle guard; swings with the existing arm gait.
- box(side*.6,.98-side*.14*walk,.08,.24,.22,.25,'#12151d');
- box(side*.6,.98-side*.14*walk,-.05,.25,.06,.03,'#f2c463',1.05);
- box(side*.25,.65,-.19,.11,.46,.07,'#9b7f4a',.12);
- box(side*.24,.19,-.25,.28,.06,.29,'#b39156',.15);
+ const joint=steelArmorPose(state.gaitPhase,state.moveBlend,sky.active,state.t,side);
+ box(joint.hand[0],joint.hand[1],joint.hand[2],.24,.22,.25,'#12151d');
+ box(joint.hand[0],joint.hand[1],joint.hand[2]-.14,.25,.06,.03,'#f2c463',1.05);
+ box(joint.knee[0],joint.knee[1],joint.knee[2]-.17,.15,.18,.07,'#9b7f4a',.12);
+ box(joint.ankle[0],joint.ankle[1]-.08,joint.ankle[2]-.25,.28,.06,.29,'#b39156',.15);
  // Gold trim lines: torso seams and back yoke.
  box(side*.40,1.54,.26,.018,.65,.015,'#b99752',.12);
  box(side*.27,1.79,.43,.016,.64,.012,'#b99752',.12);
@@ -1102,9 +1254,11 @@ if(sky.active){
 }
 // Rounded armor is built as real directional-lit geometry, not a pasted character illustration.
 function renderArmorFinish(m){
- const ang=state.heading,cs=Math.cos(ang),sn=Math.sin(ang),p=state.pos;
- function append(B){for(let i=0;i<B.v.length;i+=10){const lx=B.v[i],ly=B.v[i+1],lz=B.v[i+2],nx=B.v[i+3],ny=B.v[i+4],nz=B.v[i+5];m.v.push(p.x+lx*cs+lz*sn,p.y+ly,p.z-lx*sn+lz*cs,nx*cs+nz*sn,ny,-nx*sn+nz*cs,...B.v.slice(i+6,i+10))}}
+ const ang=state.heading,cs=Math.cos(ang),sn=Math.sin(ang),p=state.pos,bob=steelArmorPose(state.gaitPhase,state.moveBlend,sky.active,state.t,1).bob;
+ function append(B){for(let i=0;i<B.v.length;i+=10){const lx=B.v[i],ly=B.v[i+1],lz=B.v[i+2],nx=B.v[i+3],ny=B.v[i+4],nz=B.v[i+5];m.v.push(p.x+lx*cs+lz*sn,p.y+bob+ly,p.z-lx*sn+lz*cs,nx*cs+nz*sn,ny,-nx*sn+nz*cs,...B.v.slice(i+6,i+10))}}
  function shell(x,y,z,rx,ry,rz,col,glow=0,seg=8,rings=4){const B=new Mesh();B.ellipsoid(x,y,z,rx,ry,rz,col,glow,seg,rings);append(B)}
+ // Rotate the existing smooth ellipsoid mesh around a limb midpoint; normals follow the joint.
+ function limb(a,b,rx,rz,col){const dy=b[1]-a[1],dz=b[2]-a[2],angle=Math.atan2(dz,dy),ca=Math.cos(angle),sa=Math.sin(angle),B=new Mesh();B.ellipsoid(0,0,0,rx,Math.hypot(dy,dz)/2+.045,rz,col,0,8,4);for(let i=0;i<B.v.length;i+=10){const y=B.v[i+1],z=B.v[i+2],ny=B.v[i+4],nz=B.v[i+5];B.v[i]+=(a[0]+b[0])/2;B.v[i+1]=(a[1]+b[1])/2+y*ca-z*sa;B.v[i+2]=(a[2]+b[2])/2+y*sa+z*ca;B.v[i+4]=ny*ca-nz*sa;B.v[i+5]=ny*sa+nz*ca;}append(B)}
  function fabric(a,b,c,d,col){const B=new Mesh();B.quad(a,b,c,d,col,.04);append(B)}
  // Sculptural shoulders, curved helmet and layered metal sternum.
  // Dark skin tone, short dark curly hair and trimmed beard (storyboard hero), plus hood collar.
@@ -1134,12 +1288,15 @@ function renderArmorFinish(m){
  for(const side of [-1,1]){
   shell(side*.59,1.99,.01,.33,.26,.31,'#33507a',.10,8,5);
   shell(side*.60,2.01,.01,.31,.035,.305,'#bc9752',.23,8,3);
-  shell(side*.63,1.45,.08,.18,.38,.19,'#22375a');
-  shell(side*.63,1.02,.06,.18,.17,.17,'#101a2d');
-  const leg=sky.active?0:Math.sin(state.gaitPhase)*state.moveBlend*side;
-  shell(side*.22,.79+leg*.11,.03+leg*.14,.22,.43,.25,'#203457');
-  shell(side*.23,.33+leg*.15,-.12+leg*.15,.24,.19,.31,'#9a773d',.22);
-  shell(side*.23,.23+leg*.15,-.23+leg*.15,.22,.09,.31,'#0e1625');
+  const joint=steelArmorPose(state.gaitPhase,state.moveBlend,sky.active,state.t,side);
+  limb(joint.shoulder,joint.elbow,.17,.18,'#22375a');
+  limb(joint.elbow,joint.hand,.145,.16,'#203457');
+  shell(...joint.hand,.15,.15,.16,'#101a2d');
+  limb(joint.hip,joint.knee,.20,.21,'#203457');
+  limb(joint.knee,joint.ankle,.17,.18,'#243c5e');
+  shell(...joint.knee,.16,.15,.16,'#9a773d',.16,6,3);
+  shell(joint.ankle[0],joint.ankle[1],joint.ankle[2]-.12,.24,.19,.31,'#9a773d',.22);
+  shell(joint.ankle[0],joint.ankle[1]-.10,joint.ankle[2]-.23,.22,.09,.31,'#0e1625');
  }
  // Segmented back cape follows the character and billows slightly with movement.
  const flutter=Math.sin(state.t*(sky.active?6.7:3.8))*(sky.active?.25:.11+.15*state.moveBlend);
@@ -1206,7 +1363,7 @@ function createSteelBloom(){
 }
 const steelBloom=createSteelBloom();
 const simulationClock=window.__steelSimulationClock();document.addEventListener('visibilitychange',()=>simulationClock.reset());function loop(ts){resize();const dt=simulationClock.advance(ts,tick,document.hidden);let p=state.pos,cf=cineFrame(p,dt),ey=cf.eye;for(let i=0;i<3;i++)state.cam[i]+=(ey[i]-state.cam[i])*cf.k;gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.026,.038,.080,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(loc.proj,false,perspective(cf.fov,canvas.width/canvas.height,.1,220));gl.uniformMatrix4fv(loc.view,false,look(state.cam,cf.target));gl.uniform3fv(loc.cam,new Float32Array(state.cam));gl.uniform2f(locRes,canvas.width,canvas.height);gl.uniform1f(loc.time,state.t);const glow=selectLocalGlow(p,state.started,state.stars,pickups,sky.shots,state.t);gl.uniform4fv(locGoldGlow,glow.gold);gl.uniform4fv(locCyanGlow,glow.cyan);gl.uniform1f(loc.staticScene,1);drawBuffer(sbuf,worldBuf.length/10);renderDynamic();gl.uniform1f(loc.staticScene,0);drawBuffer(dbuf,dynamic.v.length/10);if(state.started&&steelBloom)steelBloom.apply();map();requestAnimationFrame(loop)}resize();state.cam=[0,10,40];requestAnimationFrame(loop);
-window.__steelCityDebug=()=>({castRevision:CAST_REVISION,heroShapeRevision:HERO_SHAPE_REVISION,castStats:{...castStats},marketClock:{...MARKET_CLOCK},graphicsRevision:'cinematic-geometry-v3',lightingRevision:'rain-slick-neon-v2',materialRevision:'masonry-glass-puddles-v1',neighborhoodDetail:'mount-washington-homes-v2',bridgeDetail:STEEL_BRIDGE.revision,bridgeTrussSegments,bridgeFinishRevision:STEEL_BRIDGE.finish.revision,bridgeFinishPieces,bridgeLightingRevision:BRIDGE_LIGHT.revision,bridgePortalMasonry,hillsideWalkMinZ:STEEL_HILL.ACCESS.groundMinZ,hillsideHomeCount:hillsideHomes.length,hillsideSolidCount:buildings.filter(b=>b.kind==='hillside-home').length,hillsideHomeFootprints:buildings.filter(b=>b.kind==='hillside-home').map(b=>({x:b.x,z:b.z,w:b.w,d:b.d,h:b.h,baseY:b.baseY})),campaignStage:sagaStage,campaignComplete:sagaCompleted,campaignBeacon:sagaBeacon,campaignCrewAlive:sagaFoes.filter(x=>x.hp>0).length,campaignJackalHp:sagaJackal.hp,campaignQueenHp:sagaQueen.hp,started:state.started,x:+state.pos.x.toFixed(2),y:+state.pos.y.toFixed(2),z:+state.pos.z.toFixed(2),stars:state.stars,total:pickups.length,worldTriangles:worldBuf.length/30,webgl:true,freeRoam:true,motionBlend:+state.moveBlend.toFixed(3),gaitPhase:+state.gaitPhase.toFixed(3),sound:state.sound,finished:state.finished,cameraYaw:state.yaw,cameraPitch:state.pitch,lookActive:!!window.__steelLook?.active,joystickX:+(window.__steelJoystick?.x||0).toFixed(3),joystickY:+(window.__steelJoystick?.y||0).toFixed(3),skyMode:sky.active,health:sky.hp,bugsDefeated:sky.kills,bugsAlive:sky.enemies.filter(e=>!e.dead).length,shots:sky.shots.length,enemyShots:sky.enemyShots.length});
+window.__steelCityDebug=()=>({castRevision:CAST_REVISION,heroShapeRevision:HERO_SHAPE_REVISION,castStats:{...castStats},marketClock:{...MARKET_CLOCK},graphicsRevision:'cinematic-geometry-v3',lightingRevision:'rain-slick-neon-v2',materialRevision:'masonry-glass-puddles-v1',neighborhoodDetail:'mount-washington-homes-v2',bridgeDetail:STEEL_BRIDGE.revision,bridgeTrussSegments,bridgeFinishRevision:STEEL_BRIDGE.finish.revision,bridgeFinishPieces,bridgeLightingRevision:BRIDGE_LIGHT.revision,bridgePortalMasonry,hillsideWalkMinZ:STEEL_HILL.ACCESS.groundMinZ,hillsideHomeCount:hillsideHomes.length,hillsideSolidCount:buildings.filter(b=>b.kind==='hillside-home').length,hillsideHomeFootprints:buildings.filter(b=>b.kind==='hillside-home').map(b=>({x:b.x,z:b.z,w:b.w,d:b.d,h:b.h,baseY:b.baseY})),combatPhase:sagaEncounter.phase,combatShield:sagaEncounter.shield,campaignStage:sagaStage,campaignComplete:sagaCompleted,campaignBeacon:sagaBeacon,campaignCrewAlive:sagaFoes.filter(x=>x.hp>0).length,campaignJackalHp:sagaJackal.hp,campaignQueenHp:sagaQueen.hp,started:state.started,x:+state.pos.x.toFixed(2),y:+state.pos.y.toFixed(2),z:+state.pos.z.toFixed(2),stars:state.stars,total:pickups.length,worldTriangles:worldBuf.length/30,webgl:true,freeRoam:true,motionBlend:+state.moveBlend.toFixed(3),gaitPhase:+state.gaitPhase.toFixed(3),sound:state.sound,finished:state.finished,cameraYaw:state.yaw,cameraPitch:state.pitch,lookActive:!!window.__steelLook?.active,joystickX:+(window.__steelJoystick?.x||0).toFixed(3),joystickY:+(window.__steelJoystick?.y||0).toFixed(3),skyMode:sky.active,health:sky.hp,bugsDefeated:sky.kills,bugsAlive:sky.enemies.filter(e=>!e.dead).length,shots:sky.shots.length,enemyShots:sky.enemyShots.length});
 {const base=window.__steelCityDebug;window.__steelCityDebug=()=>({...base(),marketDetail:{...marketDetail},surfaceDetailRevision:'steel-armor-asphalt-v1',bloom:steelBloom?{...steelBloom.stats}:{enabled:false,frames:0,reason:'experimental bloom is opt-in (?bloom=on)'},cinematicRevision:CINE.revision,cinematicCamera:{mode:CINE.camera.mode,fovDeg:+(cineFov*180/Math.PI).toFixed(1),shoulder:+cineShoulder.toFixed(2)},cinematicPieces})}
 })();
 </script><script>// Portable perspective renderer: used only when WebGL is disabled by device or policy.
@@ -1267,7 +1424,7 @@ const sagaId=id=>document.getElementById(id);
 function sagaPos(){return state.pos?state.pos:state}
 function sagaWarp(x,z,y=0){const p=sagaPos();p.x=x;p.z=z;p.y=y;if('vel'in state)state.vel=0;if('vy'in state)state.vy=0}
 let sagaRenderedStage=-1;
-function sagaRender(){const setText=(id,value)=>{const node=sagaId(id);if(node.textContent!==value)node.textContent=value};let d=sagaStages[sagaStage];setText('storyActLabel','THE THREE RIVERS · '+(d?'ACT '+(sagaStage+1)+'/7':'COMPLETE'));setText('storyTitle',d?.title||'City Protected');let goal=d?.goal||'Explore freely';if(sagaStage===1)goal='Circuit Crew shields: '+sagaFoes.reduce((n,x)=>n+x.hp,0)+' · J or BLAST';if(sagaStage===2)goal=sagaBeacon?'Find Lou at PennMac · E':'Meet Nia at Wholey’s · E';if(sagaStage===3)goal='Volt Jackal shield: '+sagaJackal.hp+'/4 · J';if(sagaStage===4)goal='Alien bugs defeated: '+sky.kills+'/6 · F and J';if(sagaStage===5)goal='Alien Queen shield: '+sagaQueen.hp+'/9 · J';setText('storyGoal',goal);if(sagaRenderedStage===sagaStage)return;sagaRenderedStage=sagaStage;let prog=sagaId('storyProgress');prog.replaceChildren();for(let i=0;i<7;i++){let bit=document.createElement('i');if(i<=sagaStage)bit.className='done';prog.appendChild(bit)}sagaId('storyActCards').replaceChildren();sagaStages.forEach((stage,i)=>{let d=document.createElement('div');d.className='storyAct '+(i<sagaStage?'complete':i===sagaStage?'current':'');let b=document.createElement('b');b.textContent=(i<sagaStage?'✓ ':i===sagaStage?'◆ ':'◇ ')+(i+1)+'. '+stage.title;let span=document.createElement('span');span.textContent=stage.story;d.append(b,span);sagaId('storyActCards').append(d)})}
+function sagaRender(){const setText=(id,value)=>{const node=sagaId(id);if(node.textContent!==value)node.textContent=value};let d=sagaStages[sagaStage];setText('storyActLabel','THE THREE RIVERS · '+(d?'ACT '+(sagaStage+1)+'/7':'COMPLETE'));setText('storyTitle',d?.title||'City Protected');let goal=d?.goal||'Explore freely';if(sagaStage===1)goal='Circuit Crew shields: '+sagaFoes.reduce((n,x)=>n+x.hp,0)+' · J or BLAST';if(sagaStage===2)goal=sagaBeacon?'Find Lou at PennMac · E':'Meet Nia at Wholey’s · E';if(sagaStage===3)goal='Volt Jackal shield: '+sagaJackal.hp+'/4 · J';if(sagaStage===4)goal='Alien bugs defeated: '+sky.kills+'/6 · F and J';if(sagaStage===5)goal='Alien Queen shield: '+sagaQueen.hp+'/9 · J';if(sagaStage===1||sagaStage===3)goal+=' · FIELD '+Math.round(sagaEncounter.shield)+'%';setText('storyGoal',goal);if(sagaRenderedStage===sagaStage)return;sagaRenderedStage=sagaStage;let prog=sagaId('storyProgress');prog.replaceChildren();for(let i=0;i<7;i++){let bit=document.createElement('i');if(i<=sagaStage)bit.className='done';prog.appendChild(bit)}sagaId('storyActCards').replaceChildren();sagaStages.forEach((stage,i)=>{let d=document.createElement('div');d.className='storyAct '+(i<sagaStage?'complete':i===sagaStage?'current':'');let b=document.createElement('b');b.textContent=(i<sagaStage?'✓ ':i===sagaStage?'◆ ':'◇ ')+(i+1)+'. '+stage.title;let span=document.createElement('span');span.textContent=stage.story;d.append(b,span);sagaId('storyActCards').append(d)})}
 function sagaAdvance(){if(sagaStage>=sagaStages.length)return;sagaStage++;sagaRender();toast(sagaStage<7?'ACT '+(sagaStage+1)+' · '+sagaStages[sagaStage].title.toUpperCase():'PITTSBURGH PROTECTED · STORY COMPLETE');if(sagaStage===7){sagaCompleted=true;sagaId('storyVictory').hidden=false}}
 function sagaInteract(){if(!state.started||sky.active)return false;const p=sagaPos();const near=(x,z)=>Math.hypot(p.x-x,p.z-z)<8;
  if(sagaStage===0&&near(0,27)){toast('MARA · THE SIGNAL IS HEADING TO THE RIVER');sagaAdvance();return true}
@@ -1281,7 +1438,25 @@ function sagaAttack(){if(sky.active){if(sagaAttackQueen())return;shoot()}else sa
 function sagaGo(){if(!state.started)begin(false);let loc;
  switch(sagaStage){case 0:loc=[0,27,0];break;case 1:{let t=sagaFoes.find(x=>x.hp>0)||sagaFoes[0];loc=[t.x+2,t.z+3,0];break}case 2:loc=sagaBeacon?[-4,-17,0]:[3,-17,0];break;case 3:loc=[9,16,0];break;case 4:loc=[0,20,17];break;case 5:loc=[3,-38,26];break;case 6:loc=[18,-30,0];break;default:return}
  if(loc[2]===0&&!STEEL_HILL.canTraverseGround(loc[0],loc[1])){toast('GROUND WAYPOINT UNAVAILABLE');return;}if(loc[2]>0&&!sky.active)toggleFlight();sagaWarp(loc[0],loc[1],loc[2]);if(loc[2]===0&&sky.active)toggleFlight();toast('MISSION WAYPOINT · '+sagaStages[sagaStage].title.toUpperCase())}
-function sagaTick(dt){sagaCooldown=Math.max(0,sagaCooldown-dt);sagaPulse+=dt;if(sagaStage===4&&sky.kills>=6)sagaAdvance();if(sagaPulse>.14){sagaPulse=0;sagaRender()}}
+// BEGIN active arcade encounter v1
+function arcadeEncounterTick(enc,foes,p,dt,active){
+ if(!active){enc.phase='idle';enc.timer=0;enc.target=null;enc.attacker=null;enc.stage=null;return null;}
+ enc.shield=Math.min(100,enc.shield+dt*3);
+ if(enc.phase==='idle'){const eligible=foes.filter(e=>Math.hypot(p.x-e.x,p.y-e.y,p.z-e.z)<18);if(!eligible.length){enc.timer=0;return null;}enc.timer+=dt;if(enc.timer<.8)return null;enc.attacker=eligible[enc.turn%eligible.length];enc.turn++;const boss=enc.attacker.name==='Volt Jackal';enc.pattern=boss?(enc.turn%2?'wide':'quick'):'standard';enc.radius=enc.pattern==='wide'?3.6:enc.pattern==='quick'?2.1:2.8;enc.windup=enc.pattern==='wide'?1.65:enc.pattern==='quick'?.9:1.2;enc.target={x:p.x,y:p.y,z:p.z};enc.phase='charge';enc.timer=0;return 'charge';}
+ if(enc.phase==='charge'&&!foes.includes(enc.attacker)){enc.phase='recover';enc.timer=0;return 'interrupt';}
+ enc.timer+=dt;
+ if(enc.phase==='charge'&&enc.timer>=enc.windup){enc.phase='impact';enc.timer=0;const hit=Math.hypot(p.x-enc.target.x,p.y-enc.target.y,p.z-enc.target.z)<enc.radius;if(hit){enc.shield=Math.max(0,enc.shield-18);if(enc.shield===0){enc.shield=50;enc.phase='recover';return 'recharge';}return 'hit';}return 'dodge';}
+ if(enc.phase==='impact'&&enc.timer>=.35){enc.phase='recover';enc.timer=0;}
+ if(enc.phase==='recover'&&enc.timer>=1.4){enc.phase='idle';enc.timer=0;enc.target=null;enc.attacker=null;}
+ return null;
+}
+function newArcadeEncounter(){return {phase:'idle',timer:0,target:null,attacker:null,shield:100,turn:0,stage:null,pattern:'standard',radius:2.8,windup:1.2};}
+// END active arcade encounter v1
+const sagaEncounter=newArcadeEncounter();
+function sagaEncounterUpdate(dt){const active=state.started&&!sky.active&&(sagaStage===1||sagaStage===3);const p=sagaPos();const foes=(sagaStage===1?sagaFoes:[sagaJackal]).filter(e=>e.hp>0);for(const e of foes)e.y=0;const event=arcadeEncounterTick(sagaEncounter,foes,p,dt,active);if(event==='charge')toast(sagaEncounter.pattern==='wide'?'WIDE SURGE • CLEAR THE GLOW':sagaEncounter.pattern==='quick'?'QUICK SURGE • KEEP MOVING':'ENERGY SURGE • MOVE OUT OF THE GLOW');if(event==='hit')toast('ARMOR FIELD • '+Math.round(sagaEncounter.shield)+'%');if(event==='dodge')toast('SURGE EVADED • COUNTER WINDOW');if(event==='recharge')toast('ARMOR FIELD RECHARGING');}
+function sagaEncounterDraw3D(m){const e=sagaEncounter,q=e.target;if(!q||!['charge','impact'].includes(e.phase))return;const color=e.phase==='charge'?'#ffb45a':'#88ebff';for(let i=0;i<16;i++){const a=i*Math.PI/8;m.box(q.x+Math.cos(a)*e.radius,q.y+.12,q.z+Math.sin(a)*e.radius,.28,.12,.28,color,1.3);}if(e.phase==='impact')m.box(q.x,q.y+1.1,q.z,.28,2.2,.28,color,1.6);}
+function sagaEncounterDraw2D(project,g){const e=sagaEncounter,q=e.target;if(!q||!['charge','impact'].includes(e.phase))return;g.save();g.strokeStyle=e.phase==='charge'?'#ffb45a':'#88ebff';g.lineWidth=3;g.beginPath();let started=false;for(let i=0;i<=24;i++){const a=i*Math.PI/12,v=project(q.x+Math.cos(a)*e.radius,q.y+.12,q.z+Math.sin(a)*e.radius);if(!v)continue;if(!started){g.moveTo(v.x,v.y);started=true;}else g.lineTo(v.x,v.y);}g.stroke();g.restore();}
+function sagaTick(dt){sagaEncounterUpdate(dt);sagaCooldown=Math.max(0,sagaCooldown-dt);sagaPulse+=dt;if(sagaStage===4&&sky.kills>=6)sagaAdvance();if(sagaPulse>.14){sagaPulse=0;sagaRender()}}
 
 
 // STORYBOARD CAST v1 (panels 02/04/05/06): canvas fallback mirrors the WebGL cast, same coordinates and palette.
@@ -1325,15 +1500,15 @@ const sagaNeighbors=[
  {name:'Nia',x:3,z:-17,color:'#ad6e9e'},
  {name:'Lou',x:-4,z:-17,color:'#5caa91'},
  {name:'River',x:18,z:-30,color:'#ba9169'}];
-function sagaDraw3D(mesh){const enemies=sagaStage===1?sagaFoes:sagaStage===3?[sagaJackal]:[];
+function sagaDraw3D(mesh){sagaEncounterDraw3D(mesh);const enemies=sagaStage===1?sagaFoes:sagaStage===3?[sagaJackal]:[];
  for(const e of enemies){if(e.hp<=0)continue;mesh.box(e.x,1.25,e.z,.75,1.55,.6,'#3e2d5c');mesh.box(e.x,2.28,e.z,.54,.54,.54,'#1f3147');mesh.box(e.x,2.33,e.z-.29,.49,.14,.1,'#9aeeff',1.5);mesh.box(e.x,1.42,e.z-.32,.55,.23,.1,'#d8a063',.6)}
  if(sagaStage===5&&sagaQueen.hp>0){let q=sagaQueen;q.y=27+Math.sin(state.t)*2;mesh.box(q.x,q.y,q.z,5,3,3,'#61367b',.4);mesh.box(q.x,q.y+.1,q.z-1.6,2.4,.75,.16,'#b981f4',.8);for(let xx of [-1,1])mesh.box(q.x+xx,q.y+.3,q.z-1.72,.45,.4,.13,'#8dfaff',2);for(let xx of [-1,1])mesh.pyramid(q.x+xx*3,q.y,q.z,3.5,2.5+Math.sin(state.t*7),2.7,'#7854a1',.4)}}
-function sagaDraw2D(project,g,h){castClock2D(project,g);const mara=sagaNeighbors.find(n=>n.name==='Mara');castMara2D(project,g,mara);if(sagaStage===0){const a=project(mara.x,2.8,mara.z),b=project(mara.x,3.56+Math.sin(state.t*3)*.1,mara.z);if(a&&b){g.save();g.strokeStyle='#f1d27b';g.shadowColor='#f1d27b';g.shadowBlur=10;g.lineWidth=Math.max(2,(a.y-b.y)*.15);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.restore()}}
+function sagaDraw2D(project,g,h){sagaEncounterDraw2D(project,g);castClock2D(project,g);const mara=sagaNeighbors.find(n=>n.name==='Mara');castMara2D(project,g,mara);if(sagaStage===0){const a=project(mara.x,2.8,mara.z),b=project(mara.x,3.56+Math.sin(state.t*3)*.1,mara.z);if(a&&b){g.save();g.strokeStyle='#f1d27b';g.shadowColor='#f1d27b';g.shadowBlur=10;g.lineWidth=Math.max(2,(a.y-b.y)*.15);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.restore()}}
 const foes=sagaStage===1?sagaFoes:sagaStage===3?[sagaJackal]:[];for(let e of foes){if(e.hp<=0)continue;const hi=castHooded2D(project,g,e,e===sagaJackal);if(!hi)continue;let r=hi.r;g.save();g.fillStyle='#e3b46f';g.font='bold '+Math.max(9,r*.19)+'px system-ui';g.textAlign='center';g.fillText(e.name.toUpperCase()+' '+e.hp+'/'+e.full,hi.x,hi.y-r*.15);g.restore()}
  if(sagaStage===5&&sagaQueen.hp>0){let q=sagaQueen;let p=project(q.x,q.y,q.z);if(p){let r=Math.max(22,Math.min(140,h/p.depth));g.save();g.translate(p.x,p.y);castBug2D(g,r*1.25,Math.sin(state.t*7)*r*.25,state.t,true);g.fillStyle='#ffdda9';g.font='bold '+Math.max(10,r*.22)+'px system-ui';g.textAlign='center';g.fillText('ALIEN QUEEN '+q.hp+'/9',0,-r*.75);g.restore()}}}
 sagaId('storyOpen').addEventListener('click',()=>{sagaRender();sagaId('storyJournal').hidden=false});sagaId('storyClose').addEventListener('click',()=>sagaId('storyJournal').hidden=true);
 sagaId('storyRoute').addEventListener('click',sagaGo);sagaId('storyAttack').addEventListener('click',sagaAttack);sagaId('storyContinue').addEventListener('click',()=>sagaId('storyVictory').hidden=true);
-sagaId('restart').addEventListener('click',()=>{sagaStage=0;sagaBeacon=0;sagaCompleted=false;sagaFoes.forEach(e=>e.hp=e.full);sagaJackal.hp=sagaJackal.full;sagaQueen.hp=sagaQueen.full;sagaId('storyVictory').hidden=true;sagaRender()});
+sagaId('restart').addEventListener('click',()=>{Object.assign(sagaEncounter,newArcadeEncounter());sagaStage=0;sagaBeacon=0;sagaCompleted=false;sagaFoes.forEach(e=>e.hp=e.full);sagaJackal.hp=sagaJackal.full;sagaQueen.hp=sagaQueen.full;sagaId('storyVictory').hidden=true;sagaRender()});
 sagaRender();
 
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.id);toast.id=setTimeout(()=>$('toast').classList.remove('show'),2100)}
@@ -1498,7 +1673,7 @@ if(sky.active){g.shadowColor='#45ecff';g.shadowBlur=25;g.fillStyle='#65eaff';g.b
 const mm=$('map').getContext('2d'),W=300;mm.clearRect(0,0,W,W);mm.fillStyle='#0e2636';mm.fillRect(0,0,W,W);const X=x=>150+x*1.7,Z=z=>158+z*1.7;mm.fillStyle='#184457';mm.fillRect(0,Z(-64),300,Z(-36)-Z(-64));mm.fillStyle='#8f814f';mm.fillRect(X(-7),0,14*1.7,300);mm.fillRect(0,Z(-17)-4,300,8);mm.fillRect(0,Z(2)-4,300,8);mm.fillRect(0,Z(26)-4,300,8);mm.strokeStyle='#edbf59';mm.lineWidth=5;mm.beginPath();mm.moveTo(X(0),Z(-63));mm.lineTo(X(0),Z(-34));mm.stroke();for(const h of hillsideHomes){mm.fillStyle='#c99f6b';mm.fillRect(X(h.x-h.w/2),Z(h.z-h.d/2),h.w*1.7,h.d*1.7)}mm.fillStyle='#b7edeb';mm.beginPath();mm.arc(X(state.x),Z(state.z),5,0,6.283);mm.fill();for(let s of stars){if(state.stars>=5||s.taken)continue;mm.fillStyle='#ffd77e';mm.beginPath();mm.arc(X(s.x),Z(s.z),3,0,6.283);mm.fill()}
 }
 const simulationClock=window.__steelSimulationClock();document.addEventListener('visibilitychange',()=>simulationClock.reset());function frame(t){simulationClock.advance(t,tick,document.hidden);render();requestAnimationFrame(frame)}requestAnimationFrame(frame);
-window.__steelCityDebug=()=>({castRevision:CAST_REVISION,heroShapeRevision:HERO_SHAPE_REVISION,castStats:{...castStats},marketClock:{...MARKET_CLOCK},graphicsRevision:'cinematic-geometry-v3',lightingRevision:'rain-slick-neon-v2',neighborhoodDetail:'mount-washington-homes-v2',bridgeDetail:STEEL_BRIDGE.revision,bridgeTrussSegments,bridgeFinishRevision:STEEL_BRIDGE.finish.revision,bridgeFinishPieces,bridgeLightingRevision:BRIDGE_LIGHT.revision,bridgePortalMasonry,hillsideWalkMinZ:STEEL_HILL.ACCESS.groundMinZ,hillsideHomeCount:hillsideHomes.length,hillsideSolidCount:buildings.filter(b=>b.kind==='hillside-home').length,hillsideHomeFootprints:buildings.filter(b=>b.kind==='hillside-home').map(b=>({x:b[0],z:b[1],w:b[2],d:b[3],h:b[4],baseY:b.baseY})),campaignStage:sagaStage,campaignComplete:sagaCompleted,campaignBeacon:sagaBeacon,campaignCrewAlive:sagaFoes.filter(x=>x.hp>0).length,campaignJackalHp:sagaJackal.hp,campaignQueenHp:sagaQueen.hp,started:state.started,x:+state.x.toFixed(2),y:+state.y.toFixed(2),z:+state.z.toFixed(2),stars:state.stars,total:stars.length,webgl:false,fallback:true,freeRoam:true,sound:state.sound,finished:state.finished,cameraYaw:state.yaw,cameraPitch:state.pitch,lookActive:!!window.__steelLook?.active,joystickX:+(window.__steelJoystick?.x||0).toFixed(3),joystickY:+(window.__steelJoystick?.y||0).toFixed(3),skyMode:sky.active,health:sky.hp,bugsDefeated:sky.kills,bugsAlive:sky.enemies.filter(e=>!e.dead).length,shots:sky.shots.length,enemyShots:sky.enemyShots.length});
+window.__steelCityDebug=()=>({castRevision:CAST_REVISION,heroShapeRevision:HERO_SHAPE_REVISION,castStats:{...castStats},marketClock:{...MARKET_CLOCK},graphicsRevision:'cinematic-geometry-v3',lightingRevision:'rain-slick-neon-v2',neighborhoodDetail:'mount-washington-homes-v2',bridgeDetail:STEEL_BRIDGE.revision,bridgeTrussSegments,bridgeFinishRevision:STEEL_BRIDGE.finish.revision,bridgeFinishPieces,bridgeLightingRevision:BRIDGE_LIGHT.revision,bridgePortalMasonry,hillsideWalkMinZ:STEEL_HILL.ACCESS.groundMinZ,hillsideHomeCount:hillsideHomes.length,hillsideSolidCount:buildings.filter(b=>b.kind==='hillside-home').length,hillsideHomeFootprints:buildings.filter(b=>b.kind==='hillside-home').map(b=>({x:b[0],z:b[1],w:b[2],d:b[3],h:b[4],baseY:b.baseY})),combatPhase:sagaEncounter.phase,combatShield:sagaEncounter.shield,campaignStage:sagaStage,campaignComplete:sagaCompleted,campaignBeacon:sagaBeacon,campaignCrewAlive:sagaFoes.filter(x=>x.hp>0).length,campaignJackalHp:sagaJackal.hp,campaignQueenHp:sagaQueen.hp,started:state.started,x:+state.x.toFixed(2),y:+state.y.toFixed(2),z:+state.z.toFixed(2),stars:state.stars,total:stars.length,webgl:false,fallback:true,freeRoam:true,sound:state.sound,finished:state.finished,cameraYaw:state.yaw,cameraPitch:state.pitch,lookActive:!!window.__steelLook?.active,joystickX:+(window.__steelJoystick?.x||0).toFixed(3),joystickY:+(window.__steelJoystick?.y||0).toFixed(3),skyMode:sky.active,health:sky.hp,bugsDefeated:sky.kills,bugsAlive:sky.enemies.filter(e=>!e.dead).length,shots:sky.shots.length,enemyShots:sky.enemyShots.length});
 {const base=window.__steelCityDebug;window.__steelCityDebug=()=>({...base(),cinematicRevision:CINE.revision,cinematicCamera:{mode:CINE.camera.mode,fovDeg:+(FCAM.fov*180/Math.PI).toFixed(1),shoulder:+FCAM.shoulder.toFixed(2)}})}
 })();
 </script></body></html>

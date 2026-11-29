@@ -4,6 +4,8 @@ on:
     branches:
       - main
       - fix/main-hillside-proof-20261128
+      - feat/active-villain-combat-v1
+      - feat/playable-vehicle-mesh-v1
       - feat/market-square-detail-20261128
       - build/restore-steel-city-saga
       - fix/steel-city-hillside-parity-20261115
@@ -28,6 +30,16 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check playwright==1.56.0 pillow==11.0.0
           python -m playwright install chromium
+      - name: Verify playable vehicle, vegetation, character and architecture meshes
+        run: |
+          node tests/verify_playable_vehicle.mjs
+          node tests/verify_playable_tree.mjs
+          node tests/verify_playable_character.mjs
+          node tests/verify_playable_architecture.mjs
+          node tests/verify_playable_street.mjs
+          node tests/verify_active_combat.mjs
+          node tests/verify_boss_patterns.mjs
+          node tests/verify_elevated_combat.mjs
       - name: Verify native source contracts (not Unreal compilation)
         run: python tests/verify_native_source.py
       - name: Verify slow-render simulation timing and hidden-tab reset

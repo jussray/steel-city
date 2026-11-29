@@ -1,0 +1,8 @@
+import fs from 'node:fs';
+const source=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+function extract(s,a,b){const i=s.indexOf(a),j=s.indexOf(b,i+a.length);if(i<0||j<i)throw Error("Missing anchor "+a);return s.slice(i,j);}
+function check(){const draw=(phase,blend,flying,heading=0)=>{state.gaitPhase=phase;state.moveBlend=blend;state.heading=heading;sky.active=flying;const m=new Mesh();renderHero(m);renderArmorFinish(m);return m.v;};const a=draw(0,0,false),b=draw(Math.PI/2,1,false),c=draw(-Math.PI/2,1,false),d=draw(Math.PI/2,0,false),f=draw(Math.PI/2,1,true),g=draw(-Math.PI/2,1,true);for(const data of [a,b,c,d,f,g]){if(data.length%30||data.some(x=>!Number.isFinite(x)))throw Error("Invalid mesh");for(let i=0;i<data.length;i+=10){const len=Math.hypot(...data.slice(i+3,i+6));if(len>1.00001)throw Error("Invalid normal");}}
+const L=steelArmorPose(Math.PI/2,1,false,0,-1),R=steelArmorPose(Math.PI/2,1,false,0,1);if(!(L.ankle[2]<-.3&&R.ankle[2]>.3&&R.ankle[1]>L.ankle[1]&&L.hand[2]>R.hand[2]))throw Error("Missing opposing gait");if(JSON.stringify(a)!==JSON.stringify(d)||JSON.stringify(b)===JSON.stringify(c)||JSON.stringify(f)!==JSON.stringify(g))throw Error("Gait/idle/flight regression");if(a.length/10>12000)throw Error("Avatar budget exceeded");return {vertices:a.length/10,opposingGait:true,idleStable:true,flightStable:true};}
+const pre=extract(source,'const c=(h)','const STEEL_HILL=');
+const avatar=extract(source,'function steelArmorPose(','function renderDynamic()');
+console.log(JSON.stringify(new Function(pre+"const state={heading:0,pos:{x:0,y:0,z:0},t:0,gaitPhase:0,moveBlend:0},sky={active:false},castStats={heroEmblems:0,bootJets:0};\n"+avatar+'return ('+check.toString()+')()')()));
