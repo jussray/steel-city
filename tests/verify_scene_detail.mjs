@@ -69,3 +69,25 @@ for(let i=0;i<riverMesh.v.length;i+=10){
 assert.ok(html.includes('vWater=step(aE,-1.5)')&&html.includes('if(aE> -1.5)'));
 assert.ok(html.includes('lit=mix(lit,riverColor,waterMask);')&&html.includes('uTime*1.35'));
 console.log('River surface elevation and animated material binding verified');
+
+const rainStart=html.indexOf('function addSteelRain('),rainEnd=html.indexOf('const steelRainMotion=',rainStart);
+assert.ok(rainStart>=0&&rainEnd>rainStart,'rain mesh function exists');
+const addRain=new Function(html.slice(rainStart,rainEnd)+';return addSteelRain;')();
+const wetFrame=new Mesh(),laterFrame=new Mesh(),quietFrame=new Mesh(),coveredFrame=new Mesh();
+const rainPlayer={x:0,y:0,z:0};
+const rainCount=addRain(wetFrame,rainPlayer,1,true,()=>false);
+assert.ok(rainCount>20&&rainCount<=49,'bounded rain particles');
+assert.equal(addRain(quietFrame,rainPlayer,1,false,()=>false),0);
+assert.equal(quietFrame.v.length,0);
+assert.equal(addRain(coveredFrame,rainPlayer,1,true,()=>true),0);
+assert.equal(coveredFrame.v.length,0);
+addRain(laterFrame,rainPlayer,1.1,true,()=>false);
+assert.ok(wetFrame.v.length>0&&wetFrame.v.length<=49*240);
+assert.ok(wetFrame.v.some((v,i)=>i%10===1&&Math.abs(v-laterFrame.v[i])>.01),'rain falls over time');
+for(let i=0;i<wetFrame.v.length;i+=10){
+ assert.ok(wetFrame.v.slice(i,i+10).every(Number.isFinite));
+ assert.ok(wetFrame.v[i+1]>.5&&wetFrame.v[i+1]<9.3);
+}
+assert.ok(html.includes("matchMedia('(prefers-reduced-motion: reduce)')"));
+assert.ok(html.includes('addSteelRain(dynamic,state.pos,state.t,'));
+console.log('Deterministic world-space rain, occlusion, and motion opt-out verified');
