@@ -55,6 +55,8 @@ jobs:
         run: xvfb-run -a python tests/verify_dual_touch.py
       - name: Verify 3D scene WebGL rendering (software GPU, not production proof)
         run: xvfb-run -a python tests/verify_webgl.py
+      - name: Benchmark independent renderer optimizations (software GPU)
+        run: xvfb-run -a python tests/verify_performance_isolation.py
       - name: Verify screen-space bloom pixels, resize and opt-out (software GPU)
         run: xvfb-run -a python tests/verify_bloom.py
       - name: Storyboard cast in WebGL and canvas fallback (software GPU, not production proof)

@@ -220,3 +220,13 @@ assert.equal(direct.v.length,origin.v.length);
 for(let i=0;i<direct.v.length;i++)assert.ok(Math.abs(direct.v[i]-(origin.v[i]+(i%10===0?1:i%10===1?2:i%10===2?3:0)))<1e-9,'cached primitive translation preserves vertices/normals');
 assert.ok(html.includes('append(item.mesh,x,y,z)'));
 console.log('Bounded armor primitive reuse and geometry equivalence verified');
+
+assert.ok(perfSource.includes('function steelDynamicStaging('),'dynamic staging required');
+const staging=new Function(perfSource+';return steelDynamicStaging;')()();
+const first=staging.write([1,2,3]),second=staging.write([4,5]);
+assert.equal(first.grew,true);assert.equal(second.grew,false);assert.equal(first.data.buffer,second.data.buffer);
+assert.equal(second.data.length,2);assert.equal(second.data[1],5);assert.equal(second.capacity,1024);
+const grown=staging.write(Array(1025).fill(7));assert.equal(grown.grew,true);assert.equal(grown.capacity,2048);assert.equal(grown.data.length,1025);
+assert.equal(staging.write([]).data.length,0);
+assert.ok(html.includes('gl.bufferSubData(gl.ARRAY_BUFFER,0,stage.data)'));
+console.log('Dynamic buffer capacity reuse and exact upload range verified');
