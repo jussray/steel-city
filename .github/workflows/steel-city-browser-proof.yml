@@ -5,6 +5,7 @@ on:
       - main
       - fix/main-hillside-proof-20261128
       - feat/active-villain-combat-v1
+      - feat/crew-patrol-motion-v1
       - feat/playable-vehicle-mesh-v1
       - feat/market-square-detail-20261128
       - build/restore-steel-city-saga
@@ -40,6 +41,7 @@ jobs:
           node tests/verify_active_combat.mjs
           node tests/verify_boss_patterns.mjs
           node tests/verify_elevated_combat.mjs
+          node tests/verify_crew_patrol.mjs
       - name: Verify native source contracts (not Unreal compilation)
         run: python tests/verify_native_source.py
       - name: Verify slow-render simulation timing and hidden-tab reset
