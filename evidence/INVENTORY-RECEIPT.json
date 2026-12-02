@@ -1,0 +1,11 @@
+{
+  "application": "steel-city",
+  "repository": "jussray/steel-city",
+  "commitSHA": "8799433e36ff49f30f228ddf3d43e329375a0bd8",
+  "criterion": "Ecosystem onboarding inventory: repository inventoried at an exact head with root structure and component presence read from the portfolio audit matrix; staged export set generated from the house skill sources.",
+  "observedAt": "2026-12-02T11:36:24Z",
+  "evidenceHash": "efae295d3c387ffcc7d48ba664712ca4c0c59d44dcd0a883c4cb850daae302e0",
+  "evidenceSource": "Portfolio audit lane matrix (lanes/remaining2.json) \u2014 GitHub connector readbacks at the named head; exact payload preserved in coverage/matrix-snapshot.json",
+  "status": "VERIFIED",
+  "authorizationGranted": false
+}
