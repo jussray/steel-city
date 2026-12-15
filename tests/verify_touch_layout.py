@@ -54,6 +54,12 @@ LAYOUT_JS = """(acts) => {
     title.textContent = actTitle; goal.textContent = actGoal;
     const panels = ['.bar', '.counter', '.buttons', '#storyHud', '.objective', '.mapwrap', '#skyhud', '.location', '.help']
       .map(s => [s, document.querySelector(s)]).filter(([, e]) => shown(e)).map(([s, e]) => box(e, s));
+    // Keep the central camera/character region free of persistent HUD panels and controls.
+    const view = {x: innerWidth * .32, y: innerHeight * .36, w: innerWidth * .36, h: innerHeight * .28};
+    for (const p of panels) if (area(view, p) > 1) problems.add(`${p.name} obstructs central gameplay view`);
+    for (const t of targets) if (area(view, box(t, '#' + t.id)) > 1) problems.add(`#${t.id} obstructs central gameplay view`);
+    if (document.elementFromPoint(innerWidth / 2, innerHeight / 2) !== document.querySelector('#game'))
+      problems.add('central camera drag is blocked');
     for (const t of targets) {
       const b = box(t, '#' + t.id), top = document.elementFromPoint(b.x + b.w / 2, b.y + b.h / 2);
       if (offscreen(b)) problems.add(`${b.name} off-screen`);
