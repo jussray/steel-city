@@ -28,6 +28,8 @@ KNOWN_ISSUES = ()
 
 TOUCH = {"has_touch": True, "is_mobile": True}
 PROFILES = {
+    "compact_portrait": {"viewport": {"width": 320, "height": 568}, **TOUCH},
+    "compact_wide_landscape": {"viewport": {"width": 693, "height": 320}, **TOUCH},
     "phone_portrait": {"viewport": {"width": 390, "height": 664}, **TOUCH},
     "phone_landscape": {"viewport": {"width": 750, "height": 342}, **TOUCH},
     "small_phone_landscape": {"viewport": {"width": 568, "height": 320}, **TOUCH},
