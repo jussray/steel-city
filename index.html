@@ -322,6 +322,15 @@ html,body{overscroll-behavior:none}canvas#game{touch-action:none;user-select:non
  #hud #skyhud{left:calc(var(--hud-left) + var(--hud-map) + 10px);right:auto;top:var(--hud-top);width:min(160px,27vw)}
  #hud .toast,body.sky-active #hud .toast{bottom:max(8px,env(safe-area-inset-bottom));max-width:34vw}
 }
+/* Keep both mission and flight stats above the camera on short portrait devices.
+   The journal retains full mission details and progress; armor and altitude stay visible. */
+@media (orientation:portrait) and (max-width:430px) and (max-height:600px){
+ #storyHud{padding:4px 6px}
+ #storyHud .progress{display:none}
+ #hud #skyhud{top:calc(var(--hud-top) + 150px);padding:4px 6px}
+ #skyhud .sky-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #skyhud .healthline{margin-top:0}
+}
 </style>
 <div id="skyBackdrop" aria-hidden="true"></div>
 <canvas id="game" aria-label="Free-roaming third-person 3D Pittsburgh-inspired game world"></canvas>
