@@ -273,6 +273,56 @@ html,body{overscroll-behavior:none}canvas#game{touch-action:none;user-select:non
  .buttons{left:max(12px,env(safe-area-inset-left));right:auto;top:112px;flex-direction:row;flex-wrap:wrap;max-width:200px;gap:4px}
 }
 </style>
+<style id="steel-clear-gameplay-hud">
+/* Player-first layout: edge-aligned HUD, readable compact controls, unobstructed camera.
+   Preserve the storyboard order, existing control IDs, mission mechanics and title art. */
+:root{--hud-top:max(10px,env(safe-area-inset-top));--hud-left:max(12px,env(safe-area-inset-left));--hud-right:max(12px,env(safe-area-inset-right));--hud-map:100px}
+#hud .mapwrap{left:var(--hud-left);top:var(--hud-top);width:var(--hud-map);height:var(--hud-map);box-shadow:0 0 0 1px #d9e6ff70,0 4px 12px #0008;opacity:.88}
+#hud .buttons{left:var(--hud-left);right:auto;top:calc(var(--hud-top) + var(--hud-map) + 10px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:142px;max-width:none;gap:4px;pointer-events:none}
+#hud .buttons button{pointer-events:auto;min-height:44px;padding:4px 3px;font-size:10px;line-height:1.1;white-space:normal;box-shadow:none!important;background:#071323ba}
+#hud .counter{top:var(--hud-top);right:var(--hud-right);padding:3px 8px;font-size:9px;line-height:1.15;box-shadow:0 3px 10px #0007;background:#09172bc9}
+#hud .counter b{font-size:20px;line-height:1}
+#hud .counter small,#hud .compass,#hud .location{display:none}
+#hud .help{font-size:9px;letter-spacing:.04em;bottom:12px;opacity:.75}
+#storyHud{left:auto;right:var(--hud-right);top:calc(var(--hud-top) + 36px);width:clamp(160px,24vw,230px);padding:6px 8px;background:#0a172bd1;box-shadow:0 4px 12px #0007;backdrop-filter:none;border-radius:7px}
+#storyHud h2{font-size:13px;line-height:1.15;margin:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#storyHud p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:0;font-size:10px;line-height:1.25}
+#storyHud p::before{display:none}
+#storyHud .progress{margin-top:4px;gap:3px}
+#storyHud .progress i{height:3px}
+#storyHud .actions{margin-top:5px;gap:3px}
+#storyHud button{min-width:0;min-height:44px;padding:3px;font-size:9px;line-height:1.1}
+#hud #skyhud{left:auto;right:var(--hud-right);top:calc(var(--hud-top) + 172px);width:clamp(160px,24vw,230px);padding:5px 7px;background:#08182ac9;box-shadow:0 3px 10px #0007}
+#skyhud .sky-title{font-size:9px;line-height:1.15}
+#skyhud .healthline,#skyhud .skyline{font-size:9px;line-height:1.15;margin-top:4px;gap:5px}
+#skyhud .healthline b{font-size:11px;line-height:1.1}
+#skyhud .meter{height:6px}
+#skyhud .sky-advice{display:none}
+#hud #reticle{font-size:26px;text-shadow:0 0 4px #52edff}
+#hud #reticle small{font-size:7px;margin-top:3px;letter-spacing:.1em}
+#hud .toast,body.sky-active #hud .toast{top:auto;bottom:max(34px,env(safe-area-inset-bottom));max-width:38vw;width:max-content;padding:6px 9px;font-size:10px;line-height:1.2;letter-spacing:.04em;pointer-events:none}
+#sbChapterCard{top:auto;bottom:64px;min-width:0;max-width:38vw;padding:6px 12px;pointer-events:none}
+#sbChapterCard .sb-cc-title{font-size:16px}
+#controls #moveJoystick{background:radial-gradient(circle,#1b2c4566 0 30%,#0e1a2e88 62%,#070e1ca8 100%);box-shadow:0 0 0 2px #f2c35e55,0 4px 12px #0007}
+#controls .actions-pad button{background:#0a1528b8;box-shadow:0 3px 8px #0007}
+#controls .joystick-caption{font-size:8px;letter-spacing:.08em}
+@media (max-width:900px){
+ :root{--hud-map:80px}
+ #hud .buttons{width:132px}
+ #storyHud,#hud #skyhud{width:min(205px,49vw)}
+}
+@media (orientation:portrait) and (max-width:760px){
+ #hud .toast,body.sky-active #hud .toast{bottom:max(175px,calc(env(safe-area-inset-bottom) + 155px));max-width:80vw}
+ #sbChapterCard{top:auto;bottom:210px;max-width:80vw}
+}
+@media (orientation:landscape) and (max-height:500px){
+ :root{--hud-top:max(8px,env(safe-area-inset-top));--hud-map:68px}
+ #hud .buttons{width:132px}
+ #storyHud{width:min(200px,28vw)}
+ #hud #skyhud{left:calc(var(--hud-left) + var(--hud-map) + 10px);right:auto;top:var(--hud-top);width:min(160px,27vw)}
+ #hud .toast,body.sky-active #hud .toast{bottom:max(8px,env(safe-area-inset-bottom));max-width:34vw}
+}
+</style>
 <div id="skyBackdrop" aria-hidden="true"></div>
 <canvas id="game" aria-label="Free-roaming third-person 3D Pittsburgh-inspired game world"></canvas>
 <div id="hud"><div class="bar"><div class="logo">STEEL CITY<br><b>OPEN WORLD</b></div><div class="citytag">PITTSBURGH, PA<br>THE THREE RIVERS</div></div><div class="objective"><small id="missionLabel">◆ MISSION 01 · THE GOLDEN ROUTE</small><strong id="objectiveTitle">Collect five Steel Stars</strong><span id="objectiveDetail">Explore the city and rooftops</span></div><div class="compass" id="compass">N  ◇  PITTSBURGH</div><div class="counter">STEEL STARS &nbsp;<b id="count">0/5</b><small id="mode">FREEROAM · NIGHT DISTRICT</small></div><div class="buttons"><button class="mini skylaunch" id="skyToggle" aria-label="Toggle Sky Mode">✦ SKY MODE · F</button><button class="mini" id="audio">♫ SOUND OFF</button><button class="mini" id="camReset">↺ CAMERA</button><button class="mini" id="restart">↻ RESET</button></div><div id="skyhud" aria-live="polite"><div class="sky-title">☄ SKY PATROL <span id="skyStatus">STANDBY</span></div><div class="healthline"><span>ARMOR</span><div class="meter"><i id="healthFill"></i></div><b id="healthText">100</b></div><div class="skyline"><span id="bugsCount">BUGS 0 / 6</span><span id="altitude">ALT 0 M</span></div><div class="sky-advice" id="skyAdvice">F: FLY · SPACE: RISE · C: DESCEND · J: BLAST</div></div><div id="reticle"><span>+</span><small id="targetLabel">TARGET ACQUIRED</small></div><div class="location" id="place">DOWNTOWN · GOLDEN TRIANGLE</div><div class="help">WASD MOVE · DRAG LOOK · F FLY/LAND · SPACE RISE · C DESCEND · J / CLICK FIRE · SHIFT BOOST</div><div class="mapwrap"><canvas id="map" width="300" height="300"></canvas><div class="maplabel">CITY DISTRICT</div><span class="map-north" aria-hidden="true">N</span><div class="map-district" aria-hidden="true"><i class="map-pin"></i><span id="mapDistrict">GOLDEN TRIANGLE</span></div></div><div class="toast" id="toast"></div></div>
