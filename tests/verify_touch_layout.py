@@ -141,6 +141,12 @@ def verify(browser, label, options):
         assert {"moveJoystick", "jump2", "talkMobile"} <= set(layout["targets"]), (label, "touch controls missing", layout["targets"])
     else:
         assert not {"moveJoystick", "jump2"} & set(layout["targets"]), (label, "desktop should keep touch controls hidden", layout["targets"])
+    # Touch players already have Fly/Land in the action cluster. Desktop retains
+    # Sky Mode in the utility menu; the other utilities remain on both surfaces.
+    targets = set(layout["targets"])
+    assert {"audio", "camReset", "restart"} <= targets, (label, "utility controls missing", targets)
+    assert ("skyMobile" in targets) == touch, (label, "incorrect touch flight control", targets)
+    assert ("skyToggle" in targets) != touch, (label, "incorrect utility flight control", targets)
     page.screenshot(path=str(PROOF / f"touch-{label}-play.png"))
     assert not layout["problems"], (label, "on-foot HUD", layout["problems"])
 
@@ -165,6 +171,12 @@ def verify(browser, label, options):
         known = [p for p in sky_layout["problems"] if p.startswith(KNOWN_ISSUES)]
         new = [p for p in sky_layout["problems"] if p not in known]
         assert not new, (label, "Sky Mode HUD", new)
+        # A keyboard or assistive technology can activate the touch flight tile
+        # without replaying pointer activation.
+        page.locator("#skyMobile").focus()
+        page.keyboard.press("Enter")
+        page.wait_for_function("!document.body.classList.contains('sky-active')", timeout=3000)
+
 
     assert not errors, (label, errors)
     context.close()

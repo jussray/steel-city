@@ -133,7 +133,11 @@ canvas#game{z-index:1;background:transparent;}
 <style id="steel-touch-layout">
 /* Touch play on every screen shape. Controls follow the input device, not the width, and short
    landscape screens get a title and HUD that fit. Portrait phones and desktop keep their layout. */
-@media (pointer:coarse){#controls{display:block}}
+@media (pointer:coarse){
+ #controls{display:block}
+ /* The touch action cluster already has Fly/Land. Keep one visible flight control. */
+ .buttons #skyToggle{display:none}
+}
 @media (pointer:coarse) and (min-width:901px){
  #skyMobile,#fireMobile,#descendMobile{display:block!important;width:58px!important;height:52px!important;font-size:11px!important;letter-spacing:.02em}
  .actions-pad{right:max(8px,env(safe-area-inset-right));bottom:max(15px,env(safe-area-inset-bottom));display:grid;grid-template-columns:58px 64px 74px;gap:6px;align-items:center}
@@ -1021,7 +1025,8 @@ for(let plasma of sky.enemyShots){plasma.x+=plasma.vx*dt;plasma.y+=plasma.vy*dt;
 sky.enemyShots=sky.enemyShots.filter(s=>s.life>0);
 for(let s of sky.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.life-=dt;for(let e of sky.enemies){if(e.dead)continue;if(Math.hypot(s.x-e.x,s.y-e.y,s.z-e.z)<2.65){e.hp--;s.life=0;sky.bursts.push({x:e.x,y:e.y,z:e.z,life:.38});if(state.note)state.note('impact');if(e.hp<=0){e.dead=true;sky.kills++;if(state.note)state.note('bug');toast('ALIEN BUG DEFEATED · '+sky.kills+' / 6');if(sky.kills===6){toast('PITTSBURGH SKIES SECURED · MISSION COMPLETE');if(state.note)state.note('win')}}break}}}sky.shots=sky.shots.filter(s=>s.life>0);for(let b of sky.bursts)b.life-=dt;sky.bursts=sky.bursts.filter(b=>b.life>0);skyUI()}
 function resetSky(){sky.active=false;sky.hp=100;sky.kills=0;sky.shots.length=0;sky.enemyShots.length=0;sky.bursts.length=0;sky.plasmaTimer=1.1;for(let e of sky.enemies){e.dead=false;e.hp=e.originY===32?3:2}skyUI()}
-el('skyToggle').addEventListener('click',toggleFlight);el('skyMobile').addEventListener('pointerdown',e=>{e.preventDefault();toggleFlight()});el('fireMobile').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
+el('skyToggle').addEventListener('click',toggleFlight);el('skyMobile').addEventListener('pointerdown',e=>{e.preventDefault();toggleFlight()});
+el('skyMobile').addEventListener('click',e=>{if(e.detail===0)toggleFlight()});el('fireMobile').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
 const descent=el('descendMobile');descent.addEventListener('pointerdown',e=>{e.preventDefault();state.touch.add('KeyC');try{descent.setPointerCapture(e.pointerId)}catch(_){}});for(const event of ['pointerup','pointercancel','lostpointercapture'])descent.addEventListener(event,()=>state.touch.delete('KeyC'));
 
 function startMusic(){if(audioCtx){audioCtx.resume();return}audioCtx=new (window.AudioContext||window.webkitAudioContext)();let ac=audioCtx;function tone(freq,dur,type,vol,delay=0){let osc=ac.createOscillator(),gain=ac.createGain(),t=ac.currentTime+delay;osc.type=type;osc.frequency.setValueAtTime(freq,t);gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(vol,t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+dur);osc.connect(gain);gain.connect(ac.destination);osc.start(t);osc.stop(t+dur+.03)}const seq=[110,130.81,146.83,174.61,164.81,146.83,130.81,98];let n=0;loopId=setInterval(()=>{if(!state.sound||!state.started||state.paused)return;let f=seq[n%seq.length];tone(f,.36,'triangle',.032);if(n%2===0)tone(f*2,.17,'sine',.019,.10);if(n%4===0)tone(f/2,.46,'sawtooth',.014);n++},330);state.note=(type)=>{if(!state.sound)return;let f=({jump:320,star:900,win:520,laser:1100,impact:270,bug:640,boost:180,hurt:100})[type]||180;tone(f,type==='win'?.7:type==='laser'?.09:.18,type==='jump'?'triangle':'sine',.055);if(type==='star'||type==='win')tone(f*1.5,.26,'sine',.045,.08)}}
@@ -1395,7 +1400,8 @@ for(let plasma of sky.enemyShots){plasma.x+=plasma.vx*dt;plasma.y+=plasma.vy*dt;
 sky.enemyShots=sky.enemyShots.filter(s=>s.life>0);
 for(let s of sky.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.life-=dt;for(let e of sky.enemies){if(e.dead)continue;if(Math.hypot(s.x-e.x,s.y-e.y,s.z-e.z)<2.65){e.hp--;s.life=0;sky.bursts.push({x:e.x,y:e.y,z:e.z,life:.38});note(260);if(e.hp<=0){e.dead=true;sky.kills++;note(730);toast('ALIEN BUG DEFEATED · '+sky.kills+' / 6');if(sky.kills===6){toast('PITTSBURGH SKIES SECURED · MISSION COMPLETE');note(970)}}break}}}sky.shots=sky.shots.filter(s=>s.life>0);for(let b of sky.bursts)b.life-=dt;sky.bursts=sky.bursts.filter(b=>b.life>0);skyUI()}
 function resetSky(){sky.active=false;sky.hp=100;sky.kills=0;sky.shots.length=0;sky.enemyShots.length=0;sky.bursts.length=0;sky.plasmaTimer=1.1;for(let e of sky.enemies){e.dead=false;e.hp=e.originY===32?3:2}skyUI()}
-$('skyToggle').addEventListener('click',toggleFlight);$('skyMobile').addEventListener('pointerdown',e=>{e.preventDefault();toggleFlight()});$('fireMobile').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
+$('skyToggle').addEventListener('click',toggleFlight);$('skyMobile').addEventListener('pointerdown',e=>{e.preventDefault();toggleFlight()});
+$('skyMobile').addEventListener('click',e=>{if(e.detail===0)toggleFlight()});$('fireMobile').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
 const descent=$('descendMobile');descent.addEventListener('pointerdown',e=>{e.preventDefault();touch.add('KeyC');try{descent.setPointerCapture(e.pointerId)}catch(_){}});for(const event of ['pointerup','pointercancel','lostpointercapture'])descent.addEventListener(event,()=>touch.delete('KeyC'));
 
 const skyline=new Image();let skylineReady=false;skyline.onload=()=>skylineReady=true;skyline.onerror=()=>{try{const css=getComputedStyle($('titlecover')).backgroundImage;const m=css.match(/data:image\/jpeg;base64,[A-Za-z0-9+\/=]+/);if(m)skyline.src=m[0]}catch(_){}};skyline.src=new URL('assets/pittsburgh-night-skyline.jpg',document.baseURI).href;
