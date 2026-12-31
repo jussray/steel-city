@@ -7,6 +7,7 @@ GPU, real phone, deployed URL, or commercial-game visual-quality proof.
 import json
 import math
 import os
+import time
 from pathlib import Path
 
 from PIL import Image
@@ -19,6 +20,40 @@ PROOF = ROOT / "proof" / "steel-city"
 assert ASSET.is_file(), "Approved skyline export missing"
 PROOF.mkdir(parents=True, exist_ok=True)
 HILL_SHARE_MAX = 0.35
+
+def bridge_checkpoint(page, mode, lower, upper):
+    # Sample after each real key pulse. The sprint clock can advance up to
+    # six units per slow frame, so switch to walking before the screenshot
+    # window. If delayed input still overshoots, use bounded walking feedback
+    # without widening the position assertion or mutating the game state.
+    deadline = time.monotonic() + 90
+    state = page.evaluate("window.__steelCityDebug()")
+    walking_keys = []
+    sprint_pulses = 0
+    sprinting = True
+    try:
+        for _ in range(120):
+            if lower < state["z"] < upper:
+                return state, {"sprintPulseCount": sprint_pulses,
+                               "walkingCheckpointKeys": walking_keys}
+            if time.monotonic() >= deadline:
+                break
+            if sprinting and state["z"] <= upper + 8:
+                page.keyboard.up("ShiftLeft")
+                sprinting = False
+            key = "KeyS" if state["z"] <= lower else "KeyW"
+            page.keyboard.press(key, delay=250 if sprinting else 200)
+            if sprinting:
+                sprint_pulses += 1
+            else:
+                walking_keys.append(key)
+            state = page.evaluate("window.__steelCityDebug()")
+        raise AssertionError((mode, "bridge checkpoint outside original window",
+                              lower, upper, state, walking_keys))
+    finally:
+        if not sprinting:
+            page.keyboard.down("ShiftLeft")
+
 
 def inspect(browser, label, width, height, force_fallback):
     page = browser.new_page(viewport={"width": width, "height": height},
@@ -109,17 +144,19 @@ def inspect(browser, label, width, height, force_fallback):
         try:
             # Capture the existing real-input route at two distinct viewpoints.
             # These frames are WebGL/fallback captures, not the approved key art.
-            drive("KeyW", "window.__steelCityDebug().z < -26", 90000)
-            bridge_entrance = page.evaluate("window.__steelCityDebug()")
+            bridge_entrance, entrance_inputs = bridge_checkpoint(
+                page, mode, -31.5, -26)
             assert -31.5 < bridge_entrance["z"] < -26, (mode, bridge_entrance)
             assert abs(bridge_entrance["x"]) < 1.5, (mode, bridge_entrance)
+            assert entrance_inputs["sprintPulseCount"] > 0, (mode, entrance_inputs)
             entrance_image = PROOF / f"bridge-entrance-desktop-{mode}.png"
             page.screenshot(path=str(entrance_image))
 
-            drive("KeyW", "window.__steelCityDebug().z < -45", 90000)
-            bridge_midspan = page.evaluate("window.__steelCityDebug()")
+            bridge_midspan, midspan_inputs = bridge_checkpoint(
+                page, mode, -51, -45)
             assert -51 < bridge_midspan["z"] < -45, (mode, bridge_midspan)
             assert abs(bridge_midspan["x"]) < 1.5, (mode, bridge_midspan)
+            assert midspan_inputs["sprintPulseCount"] > 0, (mode, midspan_inputs)
             assert bridge_midspan["bridgeFinishPieces"] == 49, (mode, bridge_midspan)
             midspan_image = PROOF / f"bridge-midspan-desktop-{mode}.png"
             page.screenshot(path=str(midspan_image))
@@ -230,14 +267,16 @@ def inspect(browser, label, width, height, force_fallback):
                 "bridgeEntrance": {
                     "x": bridge_entrance["x"], "z": bridge_entrance["z"],
                     "screenshot": str(entrance_image.relative_to(ROOT)),
-                    "input": "ShiftLeft + KeyW"
+                    "input": "ShiftLeft + KeyW",
+                    **entrance_inputs
                 },
                 "bridgeMidspan": {
                     "x": bridge_midspan["x"], "z": bridge_midspan["z"],
                     "bridgeFinishRevision": bridge_midspan["bridgeFinishRevision"],
                     "bridgeFinishPieces": bridge_midspan["bridgeFinishPieces"],
                     "screenshot": str(midspan_image.relative_to(ROOT)),
-                    "input": "ShiftLeft + KeyW"
+                    "input": "ShiftLeft + KeyW",
+                    **midspan_inputs
                 },
                 "bridgeCrossedAtZ": crossed["z"],
                 "collisionAt": {
