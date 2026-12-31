@@ -1,0 +1,21 @@
+# Agent log
+
+## 2026-12-31 — CI PR-trigger recovery (private candidate)
+
+- Reality: native main `941922b414eaa9a0b1d103c9e0e6fa043ef6c54f`; prior PR #13 exact head `4da5faa3eee66386aa0514b6ea2aeac8d825d9d8`. No pull_request workflow on the merged PR candidate; present workflow is push allowlist/manual dispatch only.
+- Existing proof: [exact main push run 51672889906](https://github.com/jussray/steel-city/actions/runs/51672889906) passed `browser-proof`; this does not substitute for a fresh PR run.
+- Fix: add unrestricted `pull_request:` to `.github/workflows/steel-city-browser-proof.yml` only. All previous push/manual triggers, permissions, jobs, steps and assertions unchanged. No deploy workflow added.
+- Local proof: actual native source blob verified; private trigger contract (joint two-repository suite) baseline 0/2, candidate 2/2, no skips. Workflow equality after removing only the added trigger and exact one-line source delta verified. This is source proof, not hosted runner admission, CI success, deployment, or runtime proof. GitHub PR default verification subject is the merge SHA, to be recorded separately from PR head/base in fresh hosted proof.
+- Founder direction: do not permit skipped or missing checks; preserve existing tests and releases, avoid branch conflicts, and prove exact candidates before promotion.
+- Rollback: reverse the private patch before integration; after integration, revert the reviewed source commit through the protected lane (no force push or branch deletion).
+- Next gate: authorized protected PR, native fresh exact head/base/merge-subject check with actual successful `browser-proof` steps and administrative readback before enforcing its status-check context. No remote write or settings change performed.
+
+## 2026-12-31 — Real-keyboard bridge checkpoint recovery (PR #14)
+
+- Reality: native PR #14 head `559c465bba7c573cea2e2a445dc34c287147f6da`, base `941922b414eaa9a0b1d103c9e0e6fa043ef6c54f`. [Run 52958336861](https://github.com/jussray/steel-city/actions/runs/52958336861/job/163964751227) entered and executed the existing browser suite. The hillside test failed at its strict entrance bound: real WebGL z=-31.6, x=0, 11 homes and solids. The following graphics cross-check was skipped, so this is not hosted CI success.
+- Root cause: the exact unmodified local full browser test passed, but an independent real Chromium key-release stress on the same game (650 ms additional host delay after the old checkpoint condition) sampled z=-29.8 and ended at z=-35.8, reproducing the same strict bound failure. This isolates test collection timing rather than a demonstrated geometry defect.
+- Fix: bounded real sprint key pulses with state checkpoints from the start; switch to real walking before the same window and use bounded real correction input only if necessary. Keep exact entrance (-31.5,-26), midspan (-51,-45), x, renderer, pixel, terrain, collision, screenshot and route assertions. Record sprint pulse counts and walking keys. Game source, assets and workflow unchanged.
+- Local proof: actual Chromium 141 / Playwright 1.56 / Pillow 11, full candidate hillside suite passed both renderers and both viewports, 11 homes each; desktop entrance/midspan z: WebGL -27.4/-45.33, fallback -28/-47.35. Local source test receipt SHA-256 `abdc247070dad76974bbba4ea4c1f854e5ae4adf744b0628a9866c0146066453`. Real key-release stress passed all four checkpoints (+650 ms): WebGL -26.1/-48.25, fallback -28.8/-45.9 (x=0 all). Actual blocked off-bridge path negative control refused the target (x=-30.6, z=20.4); the full suite separately checked real hillside collision and river boundary. Game index blob remained `84c91077884a8925bb6e5c91258a538a1bda8cd8`.
+- Founder direction: no tolerance widening, skipped checks, fake state, game changes or teleport; bounded real input and strict original rendering and collision gates retained.
+- Rollback: revert only this PR test/log change through reviewed history; no force-push or branch deletion.
+- Next gate: signed update on existing PR #14, same current base, fresh exact-head hosted workflow conclusion and full actual steps. Local success is not hosted, production, physical GPU or physical device proof. Do not merge, deploy or enforce the new context until its native gate and founder approval are verified.
